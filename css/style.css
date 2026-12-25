@@ -2117,3 +2117,224 @@ body.modal-open .apptab { transform: translateY(100%) !important; pointer-events
     padding: 10px 16px;
   }
 }
+
+/* ============================================================
+   R93：手机用户端「好用」重构（P0 + P1 + P2）
+   范围：仅 body.no-admin 且 ≤640px；管理端、PC 端完全不动。
+   原则：顶部只留买货所需；筛选收进底部抽屉；首页打开即见商品；
+        触底自动加载（JS IntersectionObserver）；视觉收敛为商务简约。
+   ============================================================ */
+@media (max-width: 640px) {
+  /* ---------- P0-1 顶部瘦身：48px 单行吸顶 ---------- */
+  body.no-admin .mq-wrap { display: none !important; }
+  body.no-admin .topbar {
+    position: sticky; top: 0; z-index: 80;
+    display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+    align-items: center !important; justify-content: space-between;
+    gap: 8px;
+    min-height: 48px; padding: 6px 0 !important;
+    margin: 0 -14px 10px !important; padding-left: 14px !important; padding-right: 14px !important;
+    background: #fff; border-bottom: 1px solid var(--line);
+    box-shadow: none;
+  }
+  body.no-admin .topbar .brandmark { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  body.no-admin .topbar .brandmark h1.title { display: none; }
+  body.no-admin .topbar .logo { width: 28px; height: 28px; font-size: 14px; border-radius: 6px; }
+  body.no-admin .topbar .actions {
+    display: flex; align-items: center; gap: 6px; flex: 0 0 auto;
+  }
+  body.no-admin #topServiceBtn,
+  body.no-admin #topOrdersBtn,
+  body.no-admin #topAiBtn,
+  body.no-admin #soundBtn { display: none !important; }
+  body.no-admin .top-balance { font-size: 13px; font-weight: 700; margin-right: 2px; }
+  body.no-admin #topRechargeBtn { min-height: 30px; padding: 4px 12px; font-size: 12px; border-radius: 6px; }
+  body.no-admin #logoutBtn {
+    min-height: 30px; padding: 4px 8px; font-size: 11px;
+    color: var(--muted); border-color: transparent; background: transparent;
+  }
+
+  /* ---------- P0-2 商品页：搜索一行 + 来源/分类横滑 + 筛选底部抽屉 ---------- */
+  .shop-filter-btn { display: none; }
+  .shop-filter-mask { display: none; }
+  body.no-admin #view-shop {
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  body.no-admin #view-shop > .section-title:first-child,
+  body.no-admin #view-shop > .t-meta,
+  body.no-admin #view-shop > .kw-chips { display: none !important; }
+  body.no-admin #view-shop > .shop-toolbar {
+    order: 1; display: flex; align-items: center; gap: 8px; margin: 0; width: 100%;
+  }
+  body.no-admin #shopCatSel,
+  body.no-admin #shopSearchBtn,
+  body.no-admin #shopClearBtn,
+  body.no-admin #shopCount { display: none !important; }
+  body.no-admin #view-shop .shop-search-wrap { flex: 1 1 auto; min-width: 0; display: block; }
+  body.no-admin #shopSearch {
+    width: 100%; min-height: 38px; font-size: 13px;
+    border-radius: 8px; padding: 7px 12px;
+    border: 1px solid var(--line); background: #f8fafc;
+  }
+  .shop-filter-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    flex: 0 0 auto; min-height: 38px; padding: 0 13px;
+    border: 1px solid var(--line); border-radius: 8px;
+    background: #fff; color: var(--text); font-size: 13px; font-weight: 500;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .shop-filter-btn.active { border-color: var(--brand); color: var(--brand); background: #eff6ff; }
+
+  body.no-admin #view-shop > .shop-sources,
+  body.no-admin #view-shop > .shop-cats,
+  body.no-admin #view-shop > .shop-subcats {
+    order: 2; display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; gap: 6px;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+    padding: 0 0 2px; margin: 0; width: 100%;
+  }
+  body.no-admin #view-shop > .shop-sources::-webkit-scrollbar,
+  body.no-admin #view-shop > .shop-cats::-webkit-scrollbar,
+  body.no-admin #view-shop > .shop-subcats::-webkit-scrollbar { display: none; }
+  body.no-admin #view-shop > .shop-sources > *,
+  body.no-admin #view-shop > .shop-cats > *,
+  body.no-admin #view-shop > .shop-subcats > * {
+    flex: 0 0 auto; white-space: nowrap; min-height: 30px;
+    padding: 5px 11px; font-size: 12px; border-radius: 6px;
+  }
+
+  /* 筛选抽屉：默认收起，点「筛选」从底部弹出 */
+  body.no-admin #view-shop > .shop-filters {
+    display: none !important; margin: 0;
+  }
+  body.no-admin #view-shop.filter-open > .shop-filters {
+    display: block !important;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 103;
+    background: #fff; border-top: 1px solid var(--line);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -4px 20px rgba(15, 23, 42, .12);
+    padding: 16px 14px calc(18px + env(safe-area-inset-bottom, 0px));
+    animation: filterDrawerIn .2s ease-out;
+  }
+  body.no-admin #view-shop.filter-open > .shop-filters::before {
+    content: '筛选与排序'; display: block;
+    font-size: 14px; font-weight: 600; margin-bottom: 12px;
+  }
+  @keyframes filterDrawerIn {
+    from { transform: translateY(100%); }
+    to   { transform: translateY(0); }
+  }
+  body.no-admin #view-shop.filter-open > .shop-filter-mask {
+    display: block; position: fixed; inset: 0; z-index: 102;
+    background: rgba(15, 23, 42, .38);
+  }
+  body.no-admin #view-shop.filter-open .sf-group { flex-wrap: wrap; gap: 6px; }
+  body.no-admin #view-shop.filter-open .sf-btn { min-height: 32px; padding: 5px 11px; font-size: 12px; }
+  body.no-admin #view-shop.filter-open .shop-hot { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+  body.no-admin #view-shop > .shop-list { order: 3; margin: 0; }
+  body.no-admin #view-shop > div:last-child { order: 4; margin: 0; }
+  /* 触底自动加载：隐藏按钮外观但保留 1px 可观测哨兵（display:none 会让 IntersectionObserver 失效） */
+  body.no-admin #shopMoreBtn {
+    visibility: hidden !important;
+    width: 1px !important; height: 1px !important; min-height: 1px !important;
+    padding: 0 !important; margin: 0 !important; border: 0 !important;
+    overflow: hidden !important; line-height: 0 !important;
+  }
+  body.no-admin #view-shop > div:last-child { margin: 0 !important; line-height: 0; }
+  body.no-admin #view-shop > .cant-find-bar,
+  body.no-admin #view-shop > .shop-history,
+  body.no-admin #view-shop > .free-zone { margin-top: 12px; }
+
+  /* ---------- P2 商品卡：4:3 图、8px 圆角、克制阴影 ---------- */
+  body.no-admin .shop-card { border-radius: 8px; box-shadow: none; }
+  body.no-admin .shop-card .sc-img { padding-bottom: 75%; border-radius: 8px 8px 0 0; }
+  body.no-admin .shop-card .sc-hot { border-radius: 8px 0 8px 0; }
+  body.no-admin .shop-card .sc-buy { border-radius: 6px; min-height: 36px; margin-top: 6px; }
+
+  /* ---------- P1 首页改交易首页：打开即见商品 ---------- */
+  body.no-admin #view-work > .greet-banner,
+  body.no-admin #view-work > .stats-strip,
+  body.no-admin #view-work > .coupon-entry,
+  body.no-admin #view-work > .shop-hint,
+  body.no-admin #view-work > .recharge-box,
+  body.no-admin #view-work > .t-meta,
+  body.no-admin #view-work > .row2,
+  body.no-admin #view-work > .quick,
+  body.no-admin #view-work > .field,
+  body.no-admin #view-work > .actions,
+  body.no-admin #view-work > #manualSubmitTitle,
+  body.no-admin #view-work > .section-title:not(#manualSubmitTitle),
+  body.no-admin #view-work > #taskList { display: none !important; }
+  /* 手动提交需求专用模式：从「没找到商品 → 手动提交」进来时恢复表单 */
+  body.no-admin #view-work.manual-mode > .home-hot,
+  body.no-admin #view-work.manual-mode > .points-bar,
+  body.no-admin #view-work.manual-mode > .ann-list { display: none !important; }
+  body.no-admin #view-work.manual-mode > #manualSubmitTitle,
+  body.no-admin #view-work.manual-mode > .t-meta,
+  body.no-admin #view-work.manual-mode > .field { display: block !important; }
+  body.no-admin #view-work.manual-mode > .row2 { display: grid !important; grid-template-columns: 1fr !important; }
+  body.no-admin #view-work.manual-mode > .quick,
+  body.no-admin #view-work.manual-mode > .actions { display: flex !important; }
+  /* 充值专用模式：从顶部「充值」或余额不足进来时恢复充值面板 */
+  body.no-admin #view-work.recharge-mode > .home-hot,
+  body.no-admin #view-work.recharge-mode > .points-bar,
+  body.no-admin #view-work.recharge-mode > .ann-list { display: none !important; }
+  body.no-admin #view-work.recharge-mode > .recharge-box { display: block !important; }
+  body.no-admin #view-work > .points-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; margin: 0 0 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff;
+  }
+  body.no-admin #view-work .points-bar .pb-right { display: flex; align-items: center; gap: 6px; }
+  body.no-admin #view-work .points-bar .pb-right .t-meta { font-size: 11.5px; }
+  body.no-admin #view-work .points-bar .pb-right .btn {
+    min-height: 30px; padding: 4px 10px; font-size: 12px; border-radius: 6px;
+  }
+  body.no-admin #view-work .points-bar .pb-right #ordersBtn,
+  body.no-admin #view-work .points-bar .pb-right #walletBtn { display: none; }
+  body.no-admin #view-work .ann-list { margin-bottom: 10px; }
+  body.no-admin .home-hot { margin-top: 4px; }
+  body.no-admin .home-hot > .section-title {
+    font-size: 15px; margin: 0 0 10px; padding: 0; border: 0;
+  }
+  body.no-admin .home-hot .shop-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+  }
+  body.no-admin .home-hot-more {
+    display: block; width: 100%; margin-top: 12px; min-height: 36px;
+    border-radius: 8px; font-size: 13px;
+  }
+
+  /* ---------- P1 我的页：钱包三格合并、宫格收敛 ---------- */
+  body.no-admin #view-wallet .wallet-cards {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  body.no-admin #view-wallet .wallet-cards .w-card:first-child { display: none; }
+  body.no-admin #view-wallet .wallet-cards .w-card { padding: 10px 8px; border-radius: 8px; }
+  body.no-admin #view-wallet .wallet-cards .w-num { font-size: 15px; }
+  body.no-admin #view-wallet .wallet-cards .w-lbl { font-size: 10.5px; }
+  body.no-admin .mine-grid { border-radius: 8px; padding: 10px 4px 8px; }
+  body.no-admin .mine-grid .mg-ico { width: 32px; height: 32px; border-radius: 8px; }
+  body.no-admin .mine-grid .mg-ico::after { width: 14px; height: 14px; }
+  body.no-admin .mine-grid button { font-size: 11px; gap: 4px; }
+
+  /* ---------- P2 订单页：统计收起、状态一行横滑 ---------- */
+  body.no-admin #view-orders > .t-meta,
+  body.no-admin #view-orders > .as-stat { display: none !important; }
+  body.no-admin #view-orders .order-filters {
+    display: flex; flex-wrap: nowrap; gap: 6px;
+    overflow-x: auto; overscroll-behavior-x: contain;
+    scrollbar-width: none; padding-bottom: 4px; margin-bottom: 10px;
+  }
+  body.no-admin #view-orders .order-filters::-webkit-scrollbar { display: none; }
+  body.no-admin #view-orders .order-filters .sf-btn {
+    flex: 0 0 auto; min-height: 30px; padding: 5px 11px; font-size: 12px; border-radius: 6px;
+  }
+
+  /* ---------- P1 视觉收敛：阴影压轻，保留用户要的圆润感 ---------- */
+  body.no-admin .modal .modal-box { box-shadow: 0 4px 16px rgba(15, 23, 42, .12); }
+  body.no-admin .msg.msg-gentle a.gentle-charge {
+    color: var(--brand); font-weight: 600; text-decoration: underline; margin: 0 2px;
+  }
+}
