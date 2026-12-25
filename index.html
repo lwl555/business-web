@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=94" />
+  <link rel="stylesheet" href="css/style.css?v=95" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -1169,6 +1169,7 @@
           <div class="field"><label>用多少积分兑换</label><input id="wCvPoints" class="num" type="number" min="1" placeholder="如 1000" /></div>
           <div class="t-meta" id="wCvTip">可得 ¥0.00（转入赠送余额，不可提现）</div>
           <button class="btn btn-primary btn-sm" id="wCvBtn" style="margin-top:10px">兑换</button>
+          <button type="button" class="btn btn-sm" id="wCvAllBtn" style="margin-top:10px;margin-left:6px">全部兑换</button>
           <div class="msg" id="wCvMsg"></div>
         </div>
         <div class="card-box">
@@ -2016,6 +2017,7 @@
     let PTS = { points: 0, pointsPerYuan: 100, checkedToday: false, streak: 0, checkinPoints: 10 };
     // 钱包：总额 / 待审核订单占用 / 可用额度（可用 = 总额 - 占用，用于下新单）
     let MY_TOTAL_BAL = 0, MY_FROZEN = 0, MY_AVAILABLE = 0;
+    let MY_POINTS = 0, MY_CONVERT_RATE = 100;   // R107：签到 / 新人赠送积分可在下单时自动抵扣
     let ORDER_BLOCKED = false;
 
     // 订单重要信息高亮色（后台可改，来自 ui/config）
@@ -3279,6 +3281,8 @@
       MY_TOTAL_BAL = Number(res.totalBalance != null ? res.totalBalance : (bal + gift));
       MY_FROZEN = Number(res.frozen || 0);
       MY_AVAILABLE = Number(res.available != null ? res.available : (bal + gift - MY_FROZEN));
+      MY_POINTS = Number(res.points || 0);
+      MY_CONVERT_RATE = Math.max(1, Number(res.convertRate || 100));
       $('myBalance').textContent = '¥' + (bal + gift).toFixed(2);
       const tb = $('topBalance'); if (tb) tb.textContent = '¥' + (bal + gift).toFixed(2);
       let hideFloat = false;
@@ -4418,6 +4422,8 @@
         $('wCash').textContent = '¥' + bal.toFixed(2);
         $('wGift').textContent = '¥' + gift.toFixed(2);
         $('wPoints').textContent = intFmt(res.points);
+        MY_POINTS = Number(res.points || 0);
+        MY_CONVERT_RATE = W_RATE;
         $('wRate').textContent = W_RATE;
         $('wCash2').textContent = bal.toFixed(2);
         $('wFeePct').textContent = W_FEE;
@@ -4536,6 +4542,10 @@
       '</div>').join('');
     }
     $('wCvPoints').addEventListener('input', renderCvTip);
+    if ($('wCvAllBtn')) $('wCvAllBtn').addEventListener('click', () => {
+      $('wCvPoints').value = String(Math.max(0, Math.floor(MY_POINTS)));
+      renderCvTip();
+    });
     $('wWdAmount').addEventListener('input', renderWdTip);
     $('wCvBtn').addEventListener('click', async () => {
       const msg = $('wCvMsg'); msg.className = 'msg'; msg.textContent = '';
@@ -5277,7 +5287,8 @@
           '。</div>') : '') +
         (p.alert ? '<div class="t-meta">提示：' + escapeHtml(p.alert) + '</div>' : '') +
         (p.desc ? '<div class="t-meta">说明：' + escapeHtml(String(p.desc)).slice(0, 220) + '</div>' : '') +
-        '<div class="t-meta">提交后由管理员审核处理，<b>审核通过后从你的余额扣款（先扣赠送余额）</b>。</div>';
+        '<div class="t-meta">提交后由管理员审核处理，<b>审核通过后从你的余额扣款（先扣赠送余额）</b>；' +
+        '余额不足时，签到 / 赠送积分按 ' + (PTS.convertRate || 100) + ' 积分=¥1 <b>自动抵扣</b>。</div>';
       $('omMsg').className = 'msg'; $('omMsg').textContent = '';
 
       // 余额明细（实时拉一次，确保占用金额是最新的：同一用户多个待审核订单都会计入）
@@ -5287,12 +5298,16 @@
           MY_TOTAL_BAL = Number(w.totalBalance != null ? w.totalBalance : (Number(w.balance || 0) + Number(w.gift || 0)));
           MY_FROZEN = Number(w.frozen || 0);
           MY_AVAILABLE = Number(w.available != null ? w.available : (MY_TOTAL_BAL - MY_FROZEN));
+          MY_POINTS = Number(w.points || 0);
+          MY_CONVERT_RATE = Math.max(1, Number(w.convertRate || 100));
         }
       } catch (e) { }
 
+      const ptsYuan = +(MY_POINTS / MY_CONVERT_RATE).toFixed(2);
       const walletLine = '<div class="om-wallet">余额 <b>¥' + MY_TOTAL_BAL.toFixed(2) + '</b>' +
         (MY_FROZEN > 0 ? (' ｜ 待审核占用 <b class="om-frozen">¥' + MY_FROZEN.toFixed(2) + '</b>') : '') +
-        ' ｜ 可用 <b class="om-avail">¥' + MY_AVAILABLE.toFixed(2) + '</b></div>';
+        ' ｜ 可用 <b class="om-avail">¥' + MY_AVAILABLE.toFixed(2) + '</b>' +
+        (MY_POINTS > 0 ? (' ｜ 积分 <b>' + intFmt(MY_POINTS) + '</b>（可自动抵 ¥' + ptsYuan.toFixed(2) + '）') : '') + '</div>';
       $('omSummary').insertAdjacentHTML('beforeend', walletLine);
       if (!isFree && MY_FROZEN > 0) {
         $('omSummary').insertAdjacentHTML('beforeend',
@@ -5319,12 +5334,17 @@
       if (ptsEl) ptsEl.textContent = '≈' + intFmt(pts) + ' 积分';
       document.querySelectorAll('#omQtyQuick .qty-chip').forEach(c => c.classList.toggle('active', Number(c.dataset.q) === qty));
       const msg = $('omMsg');
-      const short = +(total - MY_AVAILABLE).toFixed(2);
+      const gap = +(total - MY_AVAILABLE).toFixed(2);
+      const ptsYuan = +(MY_POINTS / MY_CONVERT_RATE).toFixed(2);
+      const autoYuan = (!isFree && gap > 0.0001) ? +Math.min(ptsYuan, gap).toFixed(2) : 0;
+      const short = +(total - MY_AVAILABLE - autoYuan).toFixed(2);
       ORDER_BLOCKED = (!isFree && short > 1e-9);
       if (ORDER_BLOCKED) {
         if (msg) {
           msg.className = 'msg msg-gentle';
-          msg.innerHTML = '还差 <b>¥' + short.toFixed(2) + '</b>（可用 ¥' + MY_AVAILABLE.toFixed(2) + '），可<a href="javascript:void(0)" class="gentle-charge" id="omGentleCharge">去充值</a>或调少数量。';
+          msg.innerHTML = '还差 <b>¥' + short.toFixed(2) + '</b>（可用 ¥' + MY_AVAILABLE.toFixed(2) +
+            (autoYuan > 0 ? (' + 积分自动抵 ¥' + autoYuan.toFixed(2)) : '') +
+            '），可<a href="javascript:void(0)" class="gentle-charge" id="omGentleCharge">去充值</a>或调少数量。';
           const gc = $('omGentleCharge'); if (gc) gc.addEventListener('click', () => { $('orderModal').style.display = 'none'; goRecharge(); });
         }
       } else {
@@ -5359,7 +5379,8 @@
       if (res.ok) {
         $('orderModal').style.display = 'none'; loadPoints(); loadTasks();
         // 提交后即时做资金检测：不够则弹窗提醒充值
-        if (!showLackWallet(res.wallet)) alert('下单成功，已提交管理员审核（预估 ¥' + Number(res.estimate_amount || 0).toFixed(2) + '）');
+        const autoTxt = res.autoConverted ? ('，已自动用 ' + res.autoConverted.points + ' 积分抵扣 ¥' + Number(res.autoConverted.yuan).toFixed(2)) : '';
+        if (!showLackWallet(res.wallet)) alert('下单成功，已提交管理员审核（预估 ¥' + Number(res.estimate_amount || 0).toFixed(2) + autoTxt + '）');
       }
       else if (res.insufficient) {
         // 余额不足：直接拦住，弹充值引导（不再产生无法扣款的待审核单）
