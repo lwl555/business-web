@@ -2877,3 +2877,8 @@ body.no-admin .home-brand-head { display: none; }
     box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
   }
 }
+
+/* R103：面向用户的首页公告轮播/公告列表与品牌点缀不在管理员工作台显示（后台请用「公告管理」） */
+body:not(.no-admin) #annTicker,
+body:not(.no-admin) #annList,
+body:not(.no-admin) .home-brand-head { display: none !important; }

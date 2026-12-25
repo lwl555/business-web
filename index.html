@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=90" />
+  <link rel="stylesheet" href="css/style.css?v=91" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -2747,8 +2747,9 @@
       renderNav();
       if (typeof window.__resetAppTab === 'function') window.__resetAppTab();
       if (v === 'work') {
-        renderGreeting(); loadRates(); loadPoints(); loadChannels(); loadAnnouncements(); loadTasks();
+        renderGreeting(); loadRates(); loadPoints(); loadChannels(); loadTasks();
         loadPlatformStats(); loadRecentRecharges(); loadCouponEntry();
+        if (!isAdmin) loadAnnouncements(); // 首页公告只给普通用户看，后台用「公告管理」页
         if (!isAdmin) {
           maybeShowPopups(); // 用户首页弹窗（后台不弹）
           loadHomeHot();
