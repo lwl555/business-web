@@ -2886,3 +2886,38 @@ body:not(.no-admin) .home-brand-head { display: none !important; }
 /* R105：我的页「价格表」按钮保留展示但禁止点击 */
 .mine-grid button[disabled] { opacity: .5; cursor: not-allowed; }
 .mine-grid button[disabled] .mg-ico { filter: grayscale(1); }
+
+/* R106：首页「最新上架」宽屏适配（此前只有手机端样式，PC 端商品长图按原尺寸撑爆页面） */
+.home-new {
+  margin: 0 0 16px; padding: 14px 16px;
+  background: #fff; border: 1px solid var(--line); border-radius: 10px;
+}
+.home-new .hn-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.home-new .hn-tag {
+  display: inline-block; padding: 3px 10px; border-radius: 4px;
+  background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
+  font-size: 12px; font-weight: 700;
+}
+.home-new .hn-count { font-size: 11px; color: var(--muted-2); }
+.home-new .hn-card { display: flex; align-items: center; gap: 14px; }
+.home-new .hn-img {
+  flex: 0 0 118px; width: 118px; height: 118px; border-radius: 8px; overflow: hidden;
+  background: #f3f4f6; cursor: zoom-in; position: relative;
+}
+.home-new .hn-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.home-new .hn-info { flex: 1 1 auto; min-width: 0; }
+.home-new .hn-name {
+  font-size: 15px; font-weight: 600; color: var(--text); line-height: 1.4;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.home-new .hn-price { margin: 6px 0 3px; color: #ea580c; }
+.home-new .hn-price span { font-size: 13px; font-weight: 600; }
+.home-new .hn-price b { font-size: 20px; font-weight: 700; }
+.home-new .hn-price .hn-free {
+  display: inline-block; background: #fff7ed; color: #c2410c;
+  border: 1px solid #fed7aa; padding: 1px 6px; border-radius: 4px; font-size: 11px;
+}
+.home-new .hn-meta { font-size: 12px; color: var(--muted-2); margin-bottom: 8px; }
+.home-new .hn-buy { min-height: 32px; padding: 5px 14px; font-size: 12.5px; border-radius: 7px; }
+.home-hot { margin-top: 18px; }
+.home-hot-more { margin-top: 12px; }
