@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=91" />
+  <link rel="stylesheet" href="css/style.css?v=92" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -4362,8 +4362,13 @@
 
     // ==================== 钱包（用户端） ====================
     let W_RATE = 100, W_FEE = 5, W_MIN = 0, W_LIMIT = 0;
+    // 防止登录弹窗保存邮箱后，保存前发出的旧 my/points 响应把「我的」页显示覆盖回「未填写」
+    let WALLET_LOAD_SEQ = 0;
+    let LOCAL_QQ_EMAIL = '', LOCAL_QQ_EMAIL_PHONE = '';
     async function loadWallet() {
+      const seq = ++WALLET_LOAD_SEQ;
       const res = await api('my/points', { phone: PHONE });
+      if (seq !== WALLET_LOAD_SEQ) return; // 过期响应直接丢弃
       if (res.ok) {
         W_RATE = res.convertRate || 100; W_FEE = Number(res.withdrawFeePercent || 0);
         W_MIN = Number(res.withdrawMin || 0); W_LIMIT = Number(res.withdrawDailyLimit || 0);
@@ -4376,7 +4381,7 @@
         $('wRate').textContent = W_RATE;
         $('wCash2').textContent = bal.toFixed(2);
         $('wFeePct').textContent = W_FEE;
-        updateMineEmailDisplay(res.qqEmail || '');
+        updateMineEmailDisplay(res.qqEmail || '', true);
       }
       renderCvTip(); renderWdTip(); loadWdList(); loadWalletLogs();
     }
@@ -4384,10 +4389,14 @@
     // ==================== QQ 邮箱：登录引导 / 我的页查看修改 ====================
     let EMAIL_PROMPT_SHOWN_THIS_SESSION = false;
     let QQ_EMAIL_MODE = 'login';
-    function updateMineEmailDisplay(mail) {
+    function updateMineEmailDisplay(mail, authoritative) {
+      const phone = PHONE || '';
+      if (mail) { LOCAL_QQ_EMAIL = String(mail).trim(); LOCAL_QQ_EMAIL_PHONE = phone; }
+      else if (authoritative && LOCAL_QQ_EMAIL_PHONE === phone) { LOCAL_QQ_EMAIL = ''; }
+      const show = mail || (LOCAL_QQ_EMAIL_PHONE === phone ? LOCAL_QQ_EMAIL : '');
       const el = $('mineEmailText');
       if (!el) return;
-      el.textContent = mail ? (mail + ' · 点击修改') : '未填写 · 点击填写 QQ 邮箱（接收订单通知）';
+      el.textContent = show ? (show + ' · 点击修改') : '未填写 · 点击填写 QQ 邮箱（接收订单通知）';
     }
     function openQqEmailModal(mode, current) {
       QQ_EMAIL_MODE = mode || 'login';
@@ -4418,7 +4427,9 @@
       const res = await api('user/email/save', { phone: PHONE, qqEmail: mail, dismissed });
       btn.disabled = false;
       if (res.ok) {
-        updateMineEmailDisplay(res.qqEmail || mail);
+        WALLET_LOAD_SEQ++; // 作废保存前发出的旧 my/points 响应，避免把显示覆盖回「未填写」
+        updateMineEmailDisplay(res.qqEmail || mail, true);
+        loadWallet();       // 立刻按服务端最新值刷新「我的」页与邮箱显示
         msg.className = 'msg ok'; msg.textContent = '邮箱已保存 ✓ 后续订单审核结果会发到这里';
         setTimeout(closeQqEmailModal, 1100);
       } else { msg.className = 'msg err'; msg.textContent = res.msg || '保存失败'; }
@@ -4432,9 +4443,13 @@
     });
     if ($('mineEmailEntry')) $('mineEmailEntry').addEventListener('click', async () => {
       let cur = '';
+      const seq = ++WALLET_LOAD_SEQ;
       const r = await api('my/points', { phone: PHONE });
-      if (r && r.ok) { cur = r.qqEmail || ''; updateMineEmailDisplay(cur); }
-      openQqEmailModal('edit', cur);
+      if (r && r.ok) {
+        cur = r.qqEmail || '';
+        if (seq === WALLET_LOAD_SEQ) updateMineEmailDisplay(cur, true);
+      }
+      openQqEmailModal('edit', cur || (LOCAL_QQ_EMAIL_PHONE === PHONE ? LOCAL_QQ_EMAIL : ''));
     });
 
     // 余额明细（充值 / 提现 / 订单扣款 / 售后退款 / 积分兑换 / 人工调整）
