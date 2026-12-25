@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=88" />
+  <link rel="stylesheet" href="css/style.css?v=89" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -2582,14 +2582,16 @@
       $('loginBox').style.display = 'none';
       $('appBox').style.display = 'none';
       document.body.classList.add('page-entry');
-      document.body.classList.remove('page-viewer');
+      document.body.classList.remove('page-viewer', 'page-login');
+      renderAppTab();
     }
     function goLogin() {
       $('homeBox').style.display = 'none';
       $('appBox').style.display = 'none';
       $('loginBox').style.display = '';
-      document.body.classList.remove('page-entry');
-      document.body.classList.remove('page-viewer');
+      document.body.classList.remove('page-entry', 'page-viewer');
+      document.body.classList.add('page-login');
+      renderAppTab();
     }
     // 旧平台入口已移至管理员后台「旧平台」页；首页按钮保留展示但不可点进
     $('goOld').addEventListener('click', () => alert('旧平台已停用，业务已更新为新平台，请使用上方「进入业务网」入口。'));
@@ -2685,8 +2687,11 @@
     function renderAppTab() {
       const box = $('appTab');
       if (!box) return;
-      // 管理端不显示底部 Tab（后台沿用顶部导航）
-      if (isAdmin) { box.style.display = 'none'; box.innerHTML = ''; return; }
+      // 仅在已登录进入主界面且是普通用户时显示底部 Tab；入口/登录页与后台均不显示
+      const appBox = $('appBox');
+      if (isAdmin || !appBox || appBox.style.display === 'none' || appBox.style.display === '') {
+        box.style.display = 'none'; box.innerHTML = ''; return;
+      }
       box.style.display = '';
       box.innerHTML = APP_TABS.map(t => {
         const b = t.badge ? t.badge() : 0;
@@ -2727,9 +2732,11 @@
       if (v === 'work') {
         renderGreeting(); loadRates(); loadPoints(); loadChannels(); loadAnnouncements(); loadTasks();
         loadPlatformStats(); loadRecentRecharges(); loadCouponEntry();
-        maybeShowPopups(); // 首页弹窗（每次页面加载最多弹一轮，频率由后台每条弹窗控制）
-        loadHomeHot();
-        loadHomeNew();
+        if (!isAdmin) {
+          maybeShowPopups(); // 用户首页弹窗（后台不弹）
+          loadHomeHot();
+          loadHomeNew();
+        }
       }
       else if (v === 'offers') loadOffers();
       else if (v === 'ops') loadOps();
@@ -3120,8 +3127,7 @@
       $('loginBox').style.display = 'none';
       $('homeBox').style.display = 'none';
       const _of = $('oldFrame'); if (_of) _of.setAttribute('src', '');
-      document.body.classList.remove('page-entry');
-      document.body.classList.remove('page-viewer');
+      document.body.classList.remove('page-entry', 'page-viewer', 'page-login');
       $('appBox').style.display = 'block';
       document.body.classList.toggle('no-admin', !isAdmin);
       $('whoami').textContent = isAdmin ? ('管理员：' + PHONE) : ('我的 ID：' + PHONE);
