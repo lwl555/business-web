@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=92" />
+  <link rel="stylesheet" href="css/style.css?v=93" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -1137,7 +1137,7 @@
       <div class="mine-grid">
         <button type="button" data-view="offers"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h1M4 12h1M4 18h1"/></svg><span>任务中心</span></button>
         <button type="button" data-view="coupons"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M12 7v10" stroke-dasharray="2 2"/></svg><span>领券中心</span></button>
-        <button type="button" data-view="pricing"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg><span>价格表</span></button>
+        <button type="button" data-view="pricing" disabled title="价格表暂不对普通用户开放"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg><span>价格表</span></button>
         <button type="button" data-view="invite"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5"/><path d="M17 6a3 3 0 0 1 0 6M18 15c2 .7 3 2.3 3 5"/></svg><span>邀请好友</span></button>
         <button type="button" data-view="messages"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>消息</span></button>
         <button type="button" data-view="chat"><svg class="mg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>在线客服</span></button>
@@ -2461,13 +2461,52 @@
     }
 
     // 用户端接口（带 phone）；管理员接口（needToken=true 带 token）
+    // ==================== R105：反爬 / 反脚本请求指纹与人机信号 ====================
+    const BIZ_CLIENT_SALT = 'biz-web-2026-anti-bot-v1';
+    let HUMAN_MOVES = 0;
+    const PAGE_READY_AT = Date.now();
+    ['pointermove', 'touchmove', 'keydown', 'mousedown'].forEach(evName => {
+      window.addEventListener(evName, () => { HUMAN_MOVES++; }, { passive: true });
+    });
+    function bizSig(ts, nonce, ep) {
+      const s = ts + '|' + nonce + '|' + ep + '|' + BIZ_CLIENT_SALT;
+      let h = 2166136261;
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return (h >>> 0).toString(36);
+    }
+    function isAutoEnv() {
+      try {
+        if (navigator.webdriver) return true;
+        if (window.__playwright || window.__pwInitScripts || window.__puppeteer || window.__nightmare) return true;
+        if (/HeadlessChrome|PhantomJS|Scrapy|python-requests|curl\//i.test(navigator.userAgent || '')) return true;
+      } catch (e) {}
+      return false;
+    }
+    // 禁止右键菜单与拖拽图片（输入框除外），提高批量抓图成本
+    document.addEventListener('contextmenu', e => {
+      const t = e.target;
+      if (t && /INPUT|TEXTAREA/.test(t.tagName)) return;
+      e.preventDefault();
+    });
+    document.addEventListener('dragstart', e => {
+      if (e.target && e.target.tagName === 'IMG') e.preventDefault();
+    });
+
     async function api(endpoint, body, needToken) {
       try {
         const payload = Object.assign({}, body || {});
         if (needToken && token) payload.token = token;
+        const ts = String(Date.now());
+        const nonce = Math.random().toString(36).slice(2, 11) + ts.slice(-4);
+        const sig = bizSig(ts, nonce, endpoint);
+        const auto = isAutoEnv();
         const r = await fetch(window.API_BASE, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Biz-Client': ts + '|' + nonce + '|' + sig,
+            'X-Biz-Env': 'auto=' + (auto ? '1' : '0') + '&m=' + HUMAN_MOVES + '&t=' + (Date.now() - PAGE_READY_AT)
+          },
           body: JSON.stringify({ endpoint: endpoint, ...payload })
         });
         const j = await r.json().catch(() => ({}));
@@ -2631,7 +2670,6 @@
       { id: 'orders', label: '📋 我的订单', roles: ['user'] },
       { id: 'wallet', label: '钱包', roles: ['user'] },
       { id: 'invite', label: '邀请好友', roles: ['user'] },
-      { id: 'pricing', label: '价格表', roles: ['user'] },
       { id: 'chat', label: '在线客服', roles: ['user'] },
       { id: 'messages', label: '消息', roles: ['user'] },
       { id: 'users', label: '用户管理', roles: ['admin'] },
@@ -2736,6 +2774,8 @@
     }
 
     function switchView(v) {
+      // 价格表仅后台「价目表」可用，普通用户 my 页按钮保留展示但不可打开
+      if (v === 'pricing' && !isAdmin) return;
       currentView = v;
       const wvPrev = $('view-work'); if (wvPrev) wvPrev.classList.remove('manual-mode', 'recharge-mode');
       VIEW_IDS.forEach(id => {

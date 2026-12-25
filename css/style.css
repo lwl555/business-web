@@ -2882,3 +2882,7 @@ body.no-admin .home-brand-head { display: none; }
 body:not(.no-admin) #annTicker,
 body:not(.no-admin) #annList,
 body:not(.no-admin) .home-brand-head { display: none !important; }
+
+/* R105：我的页「价格表」按钮保留展示但禁止点击 */
+.mine-grid button[disabled] { opacity: .5; cursor: not-allowed; }
+.mine-grid button[disabled] .mg-ico { filter: grayscale(1); }
