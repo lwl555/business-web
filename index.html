@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=84" />
+  <link rel="stylesheet" href="css/style.css?v=85" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -189,6 +189,15 @@
         <button type="button" data-hq="orders"><svg class="hq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l3 3v15H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span>订单</span></button>
         <button type="button" data-hq="coupons"><svg class="hq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v3a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4z"/><path d="M12 7v10" stroke-dasharray="2 2"/></svg><span>领券</span></button>
         <button type="button" data-hq="chat"><svg class="hq-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>客服</span></button>
+      </div>
+
+      <!-- 首页最新上架：单卡自动轮播（约 4.3 秒切换，可左右滑，紧凑不拥挤） -->
+      <div class="home-new" id="homeNew" style="display:none">
+        <div class="hn-head">
+          <span class="hn-tag">最新上架</span>
+          <span class="hn-count" id="homeNewCount"></span>
+        </div>
+        <div class="hn-body" id="homeNewBody"></div>
       </div>
 
       <!-- 电商 APP 风：首页热门商品（余额条之后，仅手机端用户可见） -->
@@ -1112,7 +1121,7 @@
       <div class="shop-sources" id="shopSources"></div>
       <div class="shop-toolbar">
         <select id="shopCatSel" class="shop-catsel"><option value="">全部分类</option></select>
-        <span class="shop-search-wrap"><input id="shopSearch" placeholder="搜索商品名称…" autocomplete="off" inputmode="search" enterkeyhint="search" /><div class="shop-suggest" id="shopSuggest" style="display:none"></div></span>
+        <span class="shop-search-wrap"><input id="shopSearch" placeholder="搜索商品名称…" autocomplete="off" inputmode="search" enterkeyhint="search" /><button type="button" class="shop-search-x" id="shopSearchX" title="清空搜索" aria-label="清空搜索" style="display:none">×</button><div class="shop-suggest" id="shopSuggest" style="display:none"></div></span>
         <button class="btn btn-primary btn-sm" id="shopSearchBtn">搜索</button>
         <button class="btn btn-ghost btn-sm" id="shopClearBtn">清空</button>
         <button class="shop-filter-btn" id="shopFilterBtn" type="button">筛选</button>
@@ -1131,6 +1140,7 @@
         <div class="shop-hot" id="shopHot"></div>
       </div>
       <div class="kw-chips" id="kwChips" style="display:none"></div>
+      <div class="shop-search-bar" id="shopSearchBar" style="display:none"></div>
       <div class="cant-find-bar" id="cantFindBar">
         <span>🔍 没找到想要的商品？平台有 7000+ 商品，若有遗漏可手动提交需求，管理员人工报价处理</span>
         <button class="btn btn-primary btn-sm" id="cantFindTopBtn">手动提交需求</button>
@@ -1671,6 +1681,22 @@
     </div>
   </div>
 
+  <!-- 商品详情弹窗（点商品图打开） -->
+  <div class="modal" id="productDetailModal" style="display:none" onclick="if(event.target===this)closeProductDetail()">
+    <div class="modal-box pd-box">
+      <button type="button" class="modal-x pd-x" id="pdClose" aria-label="关闭">×</button>
+      <div class="pd-img" id="pdImg"></div>
+      <div class="pd-title" id="pdTitle">商品详情</div>
+      <div class="pd-price" id="pdPrice"></div>
+      <div class="pd-meta" id="pdMeta"></div>
+      <div class="pd-desc" id="pdDesc"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="pdOrder">立即下单</button>
+        <button type="button" class="btn btn-ghost" id="pdBack">返回</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal" id="userModal" style="display:none">
     <div class="modal-box">
       <div class="modal-title">调整用户资产</div>
@@ -2044,7 +2070,7 @@
       if (!parts.length) { wrap.style.display = 'none'; return; }
       // 用户端手机：滚动条里提醒微信客服入口在「我的」页（不放首页按钮）
       if (document.body.classList.contains('no-admin')) {
-        parts.push('<span class="mq-item" style="color:#111827">联系微信客服请到「我的」页</span>');
+        parts.push('<span class="mq-item" style="color:#c2410c;font-weight:700">联系微信客服请到「我的」页</span>');
       }
 
       const seg = parts.join('<span class="mq-dot">•</span>') + '<span class="mq-dot">•</span>';
@@ -2596,6 +2622,7 @@
         loadPlatformStats(); loadRecentRecharges(); loadCouponEntry();
         maybeShowPopups(); // 首页弹窗（每次页面加载最多弹一轮，频率由后台每条弹窗控制）
         loadHomeHot();
+        loadHomeNew();
       }
       else if (v === 'offers') loadOffers();
       else if (v === 'ops') loadOps();
@@ -3641,6 +3668,11 @@
               (t.input_value ? '<span><i>用户填写</i><b class="hl">' + escapeHtml(t.input_value) + '</b></span>' : '') +
             '</div>'
           : '';
+        // 商品单：商品仍在售则支持一键再次下单（沿用原数量与输入项）
+        if (!adminMode && isProduct && t.product_id && t.product_active !== false) {
+          actions = (actions ? actions + ' ' : '') +
+            '<button type="button" class="btn btn-primary btn-sm order-again" data-pid="' + escapeHtml(t.product_id) + '" data-oid="' + escapeHtml(t.id) + '">再次下单</button>';
+        }
         // 管理员视角：该用户余额是否够扣本单
         const estNeed = Number(t.estimate_amount || 0);
         const uTotal = Number(t.uTotal || 0);
@@ -4408,17 +4440,46 @@
       }));
     }
     if ($('shopCatSel')) $('shopCatSel').addEventListener('change', onCatSelectChange);
-    function productCardHtml(p) {
+    function highlightKw(text, kw) {
+      const s = String(text || '');
+      const q = String(kw || '').trim();
+      if (!q) return escapeHtml(s);
+      const low = s.toLowerCase(), lq = q.toLowerCase();
+      let out = '', pos = 0, i = low.indexOf(lq, pos);
+      if (i === -1) return escapeHtml(s);
+      while (i !== -1) {
+        out += escapeHtml(s.slice(pos, i)) + '<mark class="kw-hl">' + escapeHtml(s.slice(i, i + q.length)) + '</mark>';
+        pos = i + q.length;
+        i = low.indexOf(lq, pos);
+      }
+      return out + escapeHtml(s.slice(pos));
+    }
+    // 商品图加载失败：显示轻量占位，不把整块隐藏掉造成卡片高度跳动
+    function shopImgErr(img) {
+      if (!img) return;
+      img.classList.add('img-fail');
+      img.style.display = 'none';
+      const box = img.parentNode;
+      if (box && !box.querySelector('.sc-img-fallback')) {
+        const d = document.createElement('div');
+        d.className = 'sc-img-fallback';
+        d.textContent = '图片加载中…';
+        box.appendChild(d);
+      }
+    }
+    function productCardHtml(p, idx) {
       const isFree = Number(p.price) <= 0 && SHOP_SOURCE === 'old';
       const pts = isFree ? 0 : Math.round(Number(p.price) * SHOP_PPY);
       // 电商风：卡片只放「图 + 标题 + 价格 + 已售 + 下单」——规格/需填下单弹窗里都有，卡片不重复
       const salesTxt = Number(p.sales || 0) > 0 ? ('已售 ' + intFmt(p.sales)) : '';
+      const eager = (typeof idx === 'number' && idx < 8);
       return '<div class="shop-card' + (isFree ? ' free-card' : '') + '" data-id="' + escapeHtml(p.id) + '">' +
         (isFree ? '<div class="free-flag">免费</div>' : '') +
         (Number(p.sales || 0) >= 30 ? '<div class="sc-hot">热销</div>' : '') +
-        (p.image ? '<div class="sc-img"><img loading="lazy" src="' + escapeHtml(p.image) + '" alt="" onerror="this.parentNode.style.display=\'none\'"></div>' : '') +
+        (p.image ? '<div class="sc-img"><img ' + (eager ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"') +
+          ' src="' + escapeHtml(p.image) + '" alt="" data-shop-img="1" onload="this.classList.add(\'loaded\')" onerror="shopImgErr(this)" /></div>' : '') +
         '<div class="sc-body">' +
-          '<div class="sc-name">' + escapeHtml(p.name) + '</div>' +
+          '<div class="sc-name">' + highlightKw(p.name, SHOP_KW) + '</div>' +
           '<div class="sc-price">' + (isFree ? '<span class="sc-free">免费</span>' : ('<span class="sc-cur">¥</span>' + Number(p.price) + ' <span class="sc-pts">≈' + intFmt(pts) + ' 积分</span>')) + '</div>' +
           (salesTxt ? '<div class="sc-meta">' + salesTxt + '</div>' : '') +
           '<button class="btn btn-primary btn-sm sc-buy">下单</button>' +
@@ -4521,29 +4582,44 @@
             : '充值任意金额（或有过付费订单）后即可领取免费福利');
       $('unlockModal').style.display = 'flex';
     }
-    async function loadShopProducts(reset) {
-      if (reset) { SHOP_PAGE = 1; $('shopList').innerHTML = '<div class="loading">加载中…</div>'; }
+    let SHOP_RESET_SEQ = 0;
+    async function loadShopProducts(reset, opts) {
+      opts = opts || {};
+      const silent = !!opts.silent;
+      if (reset) {
+        SHOP_PAGE = 1;
+        SHOP_RESET_SEQ++;
+        window.__shopLoadBusy = false;
+        $('shopList').innerHTML = '<div class="loading">加载中…</div>';
+      }
+      const seq = SHOP_RESET_SEQ;
       const res = await api('shop/products', { phone: PHONE, cid: SHOP_CID, parentCid: SHOP_PARENT, keyword: SHOP_KW, sort: SHOP_SORT, free: SHOP_FREE ? '1' : '', source: SHOP_SOURCE, page: SHOP_PAGE, limit: 24 });
+      if (seq !== SHOP_RESET_SEQ) return; // 期间切换了搜索/分类，丢弃过期响应
       if (!res.ok) {
         if (reset) $('shopList').innerHTML = '<div class="empty">加载失败：' + escapeHtml(res.msg || '') + '</div>';
-        else { const t = $('shopInfTip'); if (t) { t.textContent = '加载失败，稍后上拉重试'; t.style.display = ''; t.classList.add('done'); } }
+        else if (!silent) { const t = $('shopInfTip'); if (t) { t.textContent = '加载失败，稍后上拉重试'; t.style.display = ''; t.classList.add('done'); } }
         return;
       }
       SHOP_PPY = res.pointsPerYuan || 100;
       $('shopTier').textContent = res.tier || '';
       $('shopCount').textContent = '共 ' + intFmt(res.total || 0) + ' 个商品';
+      renderShopSearchBar(res.total || 0);
       if (res.hot !== undefined && res.hot !== SHOP_HOT_RAW) { SHOP_HOT_RAW = res.hot; renderShopHot(); }
       const list = res.products || [];
-      const html = list.map(productCardHtml).join('');
+      const html = list.map(function (p, i) { return productCardHtml(p, reset ? i : -1); }).join('');
       const box = $('shopList');
       if (reset) {
         box.innerHTML = html || ('<div class="empty">没有找到商品，换个关键词试试' +
           '<div class="empty-hots">' + shopHotList().slice(0, 6).map(k => '<button class="hot-chip" data-hot="' + escapeHtml(k) + '">' + escapeHtml(k) + '</button>').join('') + '</div>' +
           '<button class="btn btn-primary btn-sm" style="margin-top:10px" onclick="goManualSubmit()">📝 手动提交需求</button></div>');
         box.querySelectorAll('[data-hot]').forEach(b => b.addEventListener('click', () => { SHOP_KW = b.dataset.hot; $('shopSearch').value = SHOP_KW; hideSuggest(); loadShopProducts(true); pushShopHistory(SHOP_KW); }));
+        bindProductCards(box);
         renderKwChips(res);
       }
-      else box.insertAdjacentHTML('beforeend', html);
+      else {
+        box.insertAdjacentHTML('beforeend', html);
+        bindProductCards(box, list.length);
+      }
       const more = list.length >= 24 && (SHOP_PAGE * 24) < (res.total || 0);
       $('shopMoreBtn').style.display = more ? '' : 'none';
       const tip = $('shopInfTip');
@@ -4553,6 +4629,33 @@
       }
       syncFreeZone(); // 分类/搜索/排序/翻页/免费专区任一变化后，重新判断免费福利区是否该出现
       if (typeof window.__setupShopInfinite === 'function') window.__setupShopInfinite();
+      if (typeof warmShopImages === 'function') warmShopImages();
+      // 进入/切换筛选后先静默多备一页，不等用户滑到底
+      if (reset && more) {
+        const s = seq;
+        setTimeout(function () { if (s === SHOP_RESET_SEQ) shopPreloadAhead(true); }, 900);
+      }
+    }
+    // 卡片事件统一绑定：点商品图看详情 + 点下单
+    function bindProductCards(box, tailCount) {
+      if (!box) return;
+      const cards = [].slice.call(box.querySelectorAll('.shop-card'));
+      const start = Math.max(0, cards.length - Number(tailCount || cards.length));
+      for (let i = start; i < cards.length; i++) {
+        (function (card) {
+          const img = card.querySelector('.sc-img');
+          if (img && !img.dataset.bound) {
+            img.dataset.bound = '1';
+            img.classList.add('sc-img-click');
+            img.addEventListener('click', function () { openProductDetail(card.dataset.id); });
+          }
+          const b = card.querySelector('.sc-buy');
+          if (b && !b.dataset.bound) {
+            b.dataset.bound = '1';
+            b.addEventListener('click', function () { openOrder(card.dataset.id); });
+          }
+        })(cards[i]);
+      }
     }
     // 首页热门商品：打开即能买，不用先翻到商品页
     let HOME_HOT_DONE = false;
@@ -4567,35 +4670,169 @@
         return;
       }
       SHOP_PPY = res.pointsPerYuan || SHOP_PPY;
-      box.innerHTML = res.products.map(productCardHtml).join('');
-      box.querySelectorAll('.shop-card').forEach(card => {
-        const b = card.querySelector('.sc-buy');
-        if (b) b.addEventListener('click', () => openOrder(card.dataset.id));
-      });
+      box.innerHTML = res.products.map(function (p, i) { return productCardHtml(p, i); }).join('');
+      bindProductCards(box);
     }
-    // 触底自动加载：用户往下滑到底自动翻页，无需手点「加载更多」（仅用户端手机）
+    // 图片预热：把视口下方约 2~3 屏内的商品图提前下载并解码（并发 4 张，不挤占带宽）
+    const SHOP_WARMED = new WeakSet();
+    function warmShopImages() {
+      if (!document.body.classList.contains('no-admin') || window.innerWidth > 640) return;
+      const vh = window.innerHeight || 844, sy = window.scrollY || 0;
+      const top = sy - 200, bottom = sy + vh + 2400;
+      const imgs = [].slice.call(document.querySelectorAll('#shopList .sc-img img, #homeHotList .sc-img img, #homeNewList .sc-img img'))
+        .filter(function (img) {
+          return !SHOP_WARMED.has(img) && !img.classList.contains('img-fail') && img.getAttribute('src');
+        })
+        .map(function (img) { return { img: img, top: img.getBoundingClientRect().top + sy }; })
+        .filter(function (x) { return x.top >= top && x.top <= bottom; })
+        .sort(function (a, b) { return a.top - b.top; })
+        .slice(0, 16);
+      let running = 0, idx = 0;
+      function next() {
+        if (idx >= imgs.length || running >= 4) return;
+        const item = imgs[idx++];
+        SHOP_WARMED.add(item.img);
+        let finished = false;
+        const done = function () {
+          if (finished) return;
+          finished = true;
+          item.img.setAttribute('data-warm', '1');
+          if (item.img.getAttribute('loading') === 'lazy') item.img.setAttribute('loading', 'eager');
+          running--;
+          next();
+        };
+        const pre = new Image();
+        running++;
+        pre.onload = function () { if (pre.decode) pre.decode().catch(function () {}); done(); };
+        pre.onerror = done;
+        pre.src = item.img.getAttribute('src');
+        if (pre.complete) done();
+      }
+      next(); next(); next(); next();
+    }
+    // 首页「最新上架」单卡轮播：自动 4.3 秒切换，支持左右滑，点图看详情/点按钮下单
+    let HOME_NEW_LIST = [], HOME_NEW_IDX = 0, HOME_NEW_TIMER = null, HOME_NEW_LOADING = false;
+    async function loadHomeNew() {
+      const box = $('homeNew');
+      if (!box || HOME_NEW_LOADING) return;
+      if (HOME_NEW_LIST.length) { renderHomeNew(); return; }
+      HOME_NEW_LOADING = true;
+      try {
+        const res = await api('shop/newest', { phone: PHONE, source: 'xyq', limit: 8 });
+        if (!res.ok || !(res.products || []).length) { box.style.display = 'none'; return; }
+        HOME_NEW_LIST = res.products;
+        SHOP_PPY = res.pointsPerYuan || SHOP_PPY;
+        box.style.display = '';
+        renderHomeNew();
+        if (HOME_NEW_TIMER) clearInterval(HOME_NEW_TIMER);
+        HOME_NEW_TIMER = setInterval(function () {
+          HOME_NEW_IDX = (HOME_NEW_IDX + 1) % HOME_NEW_LIST.length;
+          renderHomeNew();
+        }, 4300);
+      } finally { HOME_NEW_LOADING = false; }
+    }
+    function renderHomeNew() {
+      const body = $('homeNewBody');
+      if (!body || !HOME_NEW_LIST.length) return;
+      const i = HOME_NEW_IDX % HOME_NEW_LIST.length, p = HOME_NEW_LIST[i];
+      const cnt = $('homeNewCount');
+      if (cnt) cnt.textContent = (i + 1) + '/' + HOME_NEW_LIST.length;
+      body.innerHTML = '<div class="hn-card" data-id="' + escapeHtml(p.id) + '">' +
+        '<div class="hn-img" title="查看商品详情"><img loading="eager" src="' + escapeHtml(p.image) + '" alt="" onload="this.classList.add(\'loaded\')" onerror="shopImgErr(this)" /></div>' +
+        '<div class="hn-info">' +
+          '<div class="hn-name">' + escapeHtml(p.name) + '</div>' +
+          '<div class="hn-price">' + (Number(p.price) <= 0 ? '<span class="hn-free">免费</span>' : ('<span>¥</span><b>' + Number(p.price).toFixed(2) + '</b>')) + '</div>' +
+          '<div class="hn-meta">' + (Number(p.sales) > 0 ? ('已售 ' + intFmt(p.sales)) : '新上架') + '</div>' +
+          '<button type="button" class="btn btn-primary btn-sm hn-buy">立即下单</button>' +
+        '</div>' +
+      '</div>';
+      const card = body.querySelector('.hn-card');
+      if (!card) return;
+      const img = card.querySelector('.hn-img');
+      if (img) img.addEventListener('click', function () { openProductDetail(card.dataset.id); });
+      const buy = card.querySelector('.hn-buy');
+      if (buy) buy.addEventListener('click', function () { openOrder(card.dataset.id); });
+    }
     (function () {
-      let io = null, busy = false;
+      let tx = 0;
+      document.addEventListener('touchstart', function (e) {
+        if (e.target && e.target.closest && e.target.closest('#homeNewBody')) tx = (e.touches[0] || {}).clientX || 0;
+      }, { passive: true });
+      document.addEventListener('touchend', function (e) {
+        if (!e.target || !e.target.closest || !e.target.closest('#homeNewBody') || !HOME_NEW_LIST.length) return;
+        const dx = ((e.changedTouches[0] || {}).clientX || 0) - tx;
+        if (Math.abs(dx) < 36) return;
+        HOME_NEW_IDX = (HOME_NEW_IDX + (dx < 0 ? 1 : -1) + HOME_NEW_LIST.length) % HOME_NEW_LIST.length;
+        renderHomeNew();
+      }, { passive: true });
+    })();
+    // 两级预加载：进页面先静默多备一页 + 预热图片；滑到倒数第 6 张卡（距底约 2~3 屏）再提前拉下一批
+    async function shopPreloadAhead(silent) {
+      if (!document.body.classList.contains('no-admin') || window.innerWidth > 640) return;
+      if (window.__shopLoadBusy) return;
+      const sentinel = $('shopMoreBtn');
+      if (!sentinel || sentinel.style.display === 'none') return;
+      window.__shopLoadBusy = true;
+      try {
+        if (!silent) {
+          const tip = $('shopInfTip');
+          if (tip) { tip.textContent = '正在加载更多商品…'; tip.style.display = ''; tip.classList.remove('done'); }
+        }
+        SHOP_PAGE++;
+        await loadShopProducts(false, { silent: !!silent });
+      } finally {
+        setTimeout(function () { window.__shopLoadBusy = false; }, 200);
+      }
+    }
+    (function () {
+      let io = null, nearIo = null, scrollTimer = null;
       window.__setupShopInfinite = function () {
         const sentinel = $('shopMoreBtn');
         if (!sentinel || !('IntersectionObserver' in window)) return;
-        if (io) return;
-        io = new IntersectionObserver(function (entries) {
-          if (!entries[0].isIntersecting) return;
-          if (!document.body.classList.contains('no-admin')) return;
-          if (window.innerWidth > 640) return;
-          if (busy || sentinel.style.display === 'none') return;
-          busy = true;
-          const tip = $('shopInfTip');
-          if (tip) { tip.textContent = '正在加载更多商品…'; tip.style.display = ''; tip.classList.remove('done'); }
-          SHOP_PAGE++;
-          Promise.resolve(loadShopProducts(false)).finally(function () {
-            setTimeout(function () { busy = false; }, 350);
-          });
-        }, { rootMargin: '900px 0px', threshold: 0 });
-        io.observe(sentinel);
+        if (!io) {
+          io = new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) shopPreloadAhead(false);
+          }, { rootMargin: '900px 0px', threshold: 0 });
+          io.observe(sentinel);
+        }
+        if (!nearIo) {
+          nearIo = new IntersectionObserver(function (entries) {
+            if (entries[0].isIntersecting) shopPreloadAhead(true);
+          }, { rootMargin: '1500px 0px', threshold: 0 });
+        }
+        nearIo.disconnect();
+        const cards = document.querySelectorAll('#shopList .shop-card');
+        if (cards.length > 4) nearIo.observe(cards[cards.length - Math.min(6, cards.length)]);
       };
+      // 滚动时持续预热图片；距底不足 2200px 时也提前补一页
+      window.addEventListener('scroll', function () {
+        if (!document.body.classList.contains('no-admin') || window.innerWidth > 640) return;
+        clearTimeout(scrollTimer);
+        scrollTimer = setTimeout(function () {
+          warmShopImages();
+          const doc = document.documentElement;
+          if (doc.scrollHeight - (window.scrollY + window.innerHeight) < 2200) shopPreloadAhead(true);
+        }, 180);
+      }, { passive: true });
     })();
+    // 搜索状态条：醒目显示当前关键词与结果数，一键清除搜索
+    function renderShopSearchBar(total) {
+      const bar = $('shopSearchBar'), x = $('shopSearchX');
+      if (x) x.style.display = document.getElementById('shopSearch') && $('shopSearch').value ? '' : 'none';
+      if (!bar) return;
+      if (!SHOP_KW) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+      bar.style.display = '';
+      bar.innerHTML = '<span>搜索「<b>' + escapeHtml(SHOP_KW) + '</b>」· 找到 <b>' + intFmt(total) + '</b> 个商品</span>' +
+        '<button type="button" class="shop-sb-clear">清除搜索 ×</button>';
+      const b = bar.querySelector('.shop-sb-clear');
+      if (b) b.addEventListener('click', clearShopSearch);
+    }
+    function clearShopSearch() {
+      const si = $('shopSearch'); if (si) si.value = '';
+      SHOP_KW = '';
+      hideSuggest();
+      loadShopProducts(true);
+    }
     // 搜索结果分类聚合 chips + 其他分区引导
     function renderKwChips(res) {
       const box = $('kwChips');
@@ -4628,10 +4865,63 @@
         loadShopSources(); loadShopCats(); loadShopProducts(true); // 内含 syncFreeZone()
       }));
     }
+    // 商品详情：点商品图打开，展示大图/规格/价格/说明，并可一键转下单
+    let PD_PRODUCT = null;
+    async function openProductDetail(id) {
+      if (!id) return;
+      const box = $('productDetailModal');
+      if (!box) { openOrder(id); return; }
+      $('pdImg').innerHTML = '<div class="pd-loading">加载商品详情…</div>';
+      $('pdTitle').textContent = '商品详情';
+      $('pdPrice').textContent = '';
+      $('pdMeta').innerHTML = '';
+      $('pdDesc').innerHTML = '';
+      box.style.display = 'flex';
+      const res = await api('shop/product', { phone: PHONE, id });
+      if (!res.ok || !res.product) {
+        $('pdImg').innerHTML = '<div class="pd-loading">' + escapeHtml((res && res.msg) || '商品加载失败') + '</div>';
+        return;
+      }
+      const p = res.product;
+      PD_PRODUCT = { id: id, product: p, tier: res.tier || '' };
+      SHOP_PPY = res.pointsPerYuan || SHOP_PPY;
+      const isFree = Number(p.price) <= 0;
+      $('pdImg').innerHTML = p.image
+        ? '<img src="' + escapeHtml(p.image) + '" alt="' + escapeHtml(p.name || '') + '" onerror="this.parentNode.innerHTML=\'<div class=\\\'pd-loading\\\'>暂无商品图</div>\'" />'
+        : '<div class="pd-loading">暂无商品图</div>';
+      $('pdTitle').textContent = p.name || '商品详情';
+      $('pdPrice').innerHTML = isFree
+        ? '<span class="pd-free">免费</span>'
+        : ('<span class="pd-cur">¥</span><b>' + Number(p.price).toFixed(2) + '</b><span class="pd-pts">≈' + intFmt(Math.round(Number(p.price) * SHOP_PPY)) + ' 积分</span>');
+      $('pdMeta').innerHTML = [
+        p.spec ? ('规格：' + escapeHtml(p.spec)) : '',
+        res.tier ? ('你的等级：' + escapeHtml(res.tier)) : '',
+        Number(p.sales) > 0 ? ('已售 ' + intFmt(p.sales)) : ''
+      ].filter(Boolean).join(' ｜ ');
+      const desc = [];
+      if (p.desc) desc.push('<p>' + escapeHtml(String(p.desc)).slice(0, 600).replace(/\n/g, '<br />') + '</p>');
+      if (p.alert) desc.push('<p class="pd-alert">提示：' + escapeHtml(p.alert) + '</p>');
+      if (p.input) desc.push('<p>下单需填写：' + escapeHtml(p.input) + '</p>');
+      desc.push('<p class="t-meta">提交后由管理员审核处理，审核通过后从余额扣除（先扣赠送余额）。</p>');
+      $('pdDesc').innerHTML = desc.join('');
+      const btn = $('pdOrder');
+      if (btn) btn.textContent = isFree ? '免费领取' : '立即下单';
+    }
+    function closeProductDetail() {
+      const box = $('productDetailModal');
+      if (box) box.style.display = 'none';
+    }
+
     let ORDER_PRODUCT = null;
     let ORDER_QTY = 1;          // 当前下单数量（R81）
-    async function openOrder(id) {
-      const res = await api('shop/product', { phone: PHONE, id });
+    async function openOrder(id, preset) {
+      preset = preset || {};
+      let res;
+      if (preset.product) {
+        res = { ok: true, product: preset.product, tier: preset.tier, pointsPerYuan: SHOP_PPY };
+      } else {
+        res = await api('shop/product', { phone: PHONE, id });
+      }
       if (!res.ok) { alert(res.msg || '加载失败'); return; }
       ORDER_PRODUCT = res.product; SHOP_PPY = res.pointsPerYuan || 100;
       const p = res.product;
@@ -4639,8 +4929,8 @@
       $('omMeta').textContent = (p.spec ? ('规格：' + p.spec + ' ｜ ') : '') + '你的等级：' + (res.tier || '') + (p.sales ? (' ｜ 已售 ' + p.sales) : '');
       if (p.input) { $('omInputWrap').style.display = ''; $('omInputLabel').textContent = p.input + ' *'; }
       else { $('omInputWrap').style.display = 'none'; }
-      $('omInput').value = '';
-      renderLinkHint('omLinkHint', '');
+      $('omInput').value = preset.inputValue || '';
+      renderLinkHint('omLinkHint', $('omInput').value);
       $('omContact').value = PHONE;
       const isFree = Number(p.price) <= 0;
       ORDER_QTY = 1;
@@ -4680,7 +4970,8 @@
           '（审核通过会从余额扣掉），这部分不能再用于下新单。余额不足请先充值。</div>');
       }
 
-      renderOrderAmount();
+      if (!isFree && preset.qty) setOrderQty(preset.qty);
+      else renderOrderAmount();
       $('orderModal').style.display = 'flex';
     }
 
@@ -6232,7 +6523,7 @@
     }
     // ==================== 搜索联想（输入即提示分类 / 商品） ====================
     let SUG_TIMER = 0, SUG_SEQ = 0;
-    function hideSuggest() { const d = $('shopSuggest'); if (d) { d.style.display = 'none'; d.innerHTML = ''; } }
+    function hideSuggest() { SUG_SEQ++; const d = $('shopSuggest'); if (d) { d.style.display = 'none'; d.innerHTML = ''; } }
     async function shopSuggest() {
       const q = $('shopSearch').value.trim();
       const d = $('shopSuggest');
@@ -6243,16 +6534,21 @@
       if (!(res.cats || []).length && !(res.prods || []).length) { hideSuggest(); return; }
       d.innerHTML =
         ((res.cats || []).length ? '<div class="sg-lbl">分类</div>' + res.cats.map(c => '<div class="sg-item" data-sg="' + escapeHtml(c) + '">📁 ' + escapeHtml(c) + '</div>').join('') : '') +
-        ((res.prods || []).length ? '<div class="sg-lbl">商品（点击直接下单）</div>' + res.prods.map(p => '<div class="sg-item" data-sg="' + escapeHtml(p.name) + '" data-pid="' + escapeHtml(p.id) + '">🔍 ' + escapeHtml(p.name) + '</div>').join('') : '');
+        '<div class="sg-item sg-all" data-sg="' + escapeHtml(q) + '">🔎 搜索全部「' + escapeHtml(q) + '」</div>' +
+        ((res.prods || []).length ? '<div class="sg-lbl">相关商品（点击查看 / 下单）</div>' + res.prods.map(p => '<div class="sg-item" data-sg="' + escapeHtml(p.name) + '" data-pid="' + escapeHtml(p.id) + '">🖼️ ' + highlightKw(p.name, q) + '</div>').join('') : '');
       d.style.display = '';
       d.querySelectorAll('.sg-item').forEach(it => it.addEventListener('click', () => {
         hideSuggest();
-        if (it.dataset.pid && PHONE) { openOrder(it.dataset.pid); return; }
+        if (it.dataset.pid) { openProductDetail(it.dataset.pid); return; }
         $('shopSearch').value = it.dataset.sg; SHOP_KW = it.dataset.sg;
         loadShopProducts(true); pushShopHistory(SHOP_KW);
       }));
     }
-    $('shopSearch').addEventListener('input', () => { clearTimeout(SUG_TIMER); SUG_TIMER = setTimeout(shopSuggest, 250); });
+    $('shopSearch').addEventListener('input', () => {
+      const x = $('shopSearchX'); if (x) x.style.display = $('shopSearch').value ? '' : 'none';
+      clearTimeout(SUG_TIMER); SUG_TIMER = setTimeout(shopSuggest, 250);
+    });
+    if ($('shopSearchX')) $('shopSearchX').addEventListener('click', () => { clearShopSearch(); $('shopSearch').focus(); });
     $('shopSearch').addEventListener('blur', () => setTimeout(hideSuggest, 180));
     $('shopSearchBtn').addEventListener('click', () => { SHOP_KW = $('shopSearch').value.trim(); hideSuggest(); loadShopProducts(true); pushShopHistory(SHOP_KW); });
     $('shopSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { SHOP_KW = $('shopSearch').value.trim(); hideSuggest(); loadShopProducts(true); pushShopHistory(SHOP_KW); } if (e.key === 'Escape') hideSuggest(); });
@@ -6298,7 +6594,22 @@
         else if (k === 'chat') switchView('chat');
       });
     })();
+    // 订单页「再次下单」事件委托（列表重绘后仍有效）
+    document.addEventListener('click', function (e) {
+      const b = e.target.closest('.order-again');
+      if (!b) return;
+      const pid = b.dataset.pid, oid = b.dataset.oid;
+      const t = (ORDERS_CACHE || []).find(x => x.id === oid) || {};
+      openOrder(pid, { qty: Number(t.qty) || 1, inputValue: t.input_value || '' });
+    });
     $('shopList').addEventListener('click', e => { const b = e.target.closest('.sc-buy'); if (b) openOrder(b.closest('.shop-card').dataset.id); });
+    if ($('pdClose')) $('pdClose').addEventListener('click', closeProductDetail);
+    if ($('pdBack')) $('pdBack').addEventListener('click', closeProductDetail);
+    if ($('pdOrder')) $('pdOrder').addEventListener('click', () => {
+      const p = PD_PRODUCT;
+      closeProductDetail();
+      if (p) openOrder(p.id, { product: p.product, tier: p.tier });
+    });
     $('omClose').addEventListener('click', () => $('orderModal').style.display = 'none');
     $('omSubmit').addEventListener('click', submitOrder);
     $('omInput').addEventListener('input', () => renderLinkHint('omLinkHint', $('omInput').value));

@@ -2556,3 +2556,130 @@ body:not(.no-admin) .shop-inf-tip { display: none !important; }
   body.no-admin .ai-chip { border-radius: 8px; min-height: 38px; padding: 7px 12px; font-size: 12px; color: #374151; border-color: #e5e7eb; }
   body.no-admin .ai-chip.active { background: #111827; color: #fff; border-color: #111827; }
 }
+
+/* ---------- R97 商品图预热 / 骨架占位 ---------- */
+.sc-img { position: relative; overflow: hidden; }
+.sc-img img { transition: opacity .22s ease; }
+.sc-img img.img-fail { display: none; }
+.sc-img-click { cursor: zoom-in; }
+.sc-img-fallback {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #9ca3af; background: #f3f4f6;
+}
+body.no-admin .sc-img:not(:has(img.loaded))::before {
+  content: ''; position: absolute; inset: 0; z-index: 0;
+  background: linear-gradient(90deg, #f3f4f6 25%, #e9edf2 50%, #f3f4f6 75%);
+  background-size: 200% 100%; animation: scShimmer 1.2s linear infinite;
+}
+body.no-admin .sc-img img { position: relative; z-index: 1; }
+@keyframes scShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ---------- R97 搜索增强 / 再次下单 ---------- */
+.shop-search-wrap { position: relative; display: inline-flex; align-items: center; flex: 1 1 auto; min-width: 0; }
+.shop-search-x {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  width: 26px; height: 26px; border: 0; border-radius: 50%; background: #eef1f5;
+  color: #4b5563; font-size: 16px; line-height: 1; cursor: pointer; z-index: 2;
+}
+.shop-search-wrap input { padding-right: 30px !important; }
+.shop-search-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin: 0 0 10px; padding: 8px 12px; border-radius: 8px;
+  background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-size: 12px;
+}
+.shop-search-bar b { color: #1e40af; }
+.shop-sb-clear {
+  border: 0; background: transparent; color: #2563eb; font-size: 12px; font-weight: 600;
+  cursor: pointer; padding: 3px 4px; font-family: inherit;
+}
+.kw-hl { background: #fef08a; color: #9a3412; border-radius: 2px; padding: 0 1px; }
+.shop-suggest .sg-all { color: #1d4ed8; font-weight: 600; }
+body.no-admin .shop-search-bar { margin: 0 -14px 10px; border-radius: 0; padding: 8px 14px; font-size: 11.5px; }
+body.no-admin .shop-search-x { width: 30px; height: 30px; }
+body.no-admin .order-again { background: #ea580c; border-color: #ea580c; color: #fff; font-weight: 600; }
+
+/* ---------- R97 商品详情弹窗 + 弹窗样式统一 + 醒目强调色 ---------- */
+.modal-box { border-radius: 14px; box-shadow: 0 18px 50px rgba(15, 23, 42, .16); }
+.pd-box { max-width: 460px; position: relative; }
+.pd-x {
+  position: absolute; top: 8px; right: 10px; z-index: 4;
+  width: 34px; height: 34px; border: 0; border-radius: 50%;
+  background: rgba(17, 24, 39, .62); color: #fff; font-size: 20px; line-height: 1;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.pd-img { width: 100%; min-height: 180px; max-height: 340px; border-radius: 12px; overflow: hidden; background: #f3f4f6; display: flex; align-items: center; justify-content: center; }
+.pd-img img { display: block; width: 100%; max-height: 340px; object-fit: contain; }
+.pd-loading { font-size: 12px; color: #9ca3af; text-align: center; padding: 40px 12px; }
+.pd-title { font-size: 16px; font-weight: 700; color: #111827; line-height: 1.45; margin: 12px 0 6px; }
+.pd-price { color: #2563eb; margin: 2px 0 6px; }
+.pd-price .pd-cur { font-size: 14px; font-weight: 600; }
+.pd-price b { font-size: 23px; font-weight: 700; }
+.pd-price .pd-pts { font-size: 11.5px; color: #6b7280; margin-left: 8px; }
+.pd-price .pd-free { display: inline-block; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+.pd-meta { font-size: 12px; color: #6b7280; line-height: 1.5; }
+.pd-desc { margin-top: 12px; padding-top: 10px; border-top: 1px solid #e5e7eb; font-size: 12.5px; color: #374151; line-height: 1.65; }
+.pd-desc p { margin: 0 0 8px; }
+.pd-desc .pd-alert { background: #fff7ed; border-left: 3px solid #f97316; color: #c2410c; padding: 6px 9px; border-radius: 4px; }
+.pd-desc .t-meta { font-size: 11.5px; color: #9ca3af; }
+
+@media (max-width: 640px) {
+  body.no-admin .modal .modal-box {
+    width: 100%; max-width: 400px; margin: auto;
+    overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    animation: modalPop .18s ease-out;
+  }
+  body.no-admin .modal-box .btn-primary,
+  body.no-admin .shop-card .sc-buy {
+    background: #ea580c; border-color: #ea580c; color: #fff; font-weight: 600;
+  }
+  body.no-admin .modal-box .actions .btn-ghost,
+  body.no-admin .modal-box .actions .btn {
+    border-radius: 10px;
+  }
+  body.no-admin .pd-box { padding: 12px 14px 14px; }
+  body.no-admin .pd-img { max-height: 290px; }
+  body.no-admin .pd-img img { max-height: 290px; }
+  body.no-admin .pd-title { font-size: 15px; }
+}
+@keyframes modalPop { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+
+/* ---------- R97 首页最新上架单卡轮播 + 公告/要求醒目强调色 ---------- */
+@media (max-width: 640px) {
+  body.no-admin .home-new {
+    margin: 0 0 12px; padding: 10px 12px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+  }
+  body.no-admin .hn-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  body.no-admin .hn-tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8;
+    font-size: 11px; font-weight: 700;
+  }
+  body.no-admin .hn-count { font-size: 10.5px; color: #9ca3af; }
+  body.no-admin .hn-card { display: flex; align-items: center; gap: 10px; }
+  body.no-admin .hn-img {
+    flex: 0 0 84px; width: 84px; height: 84px; border-radius: 6px; overflow: hidden;
+    background: #f3f4f6; cursor: zoom-in; position: relative;
+  }
+  body.no-admin .hn-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  body.no-admin .hn-info { flex: 1 1 auto; min-width: 0; }
+  body.no-admin .hn-name {
+    font-size: 12.5px; font-weight: 600; color: #111827; line-height: 1.4;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  body.no-admin .hn-price { margin: 4px 0 2px; color: #ea580c; }
+  body.no-admin .hn-price span { font-size: 12px; font-weight: 600; }
+  body.no-admin .hn-price b { font-size: 17px; font-weight: 700; }
+  body.no-admin .hn-price .hn-free { display: inline-block; background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+  body.no-admin .hn-meta { font-size: 10.5px; color: #9ca3af; margin-bottom: 6px; }
+  body.no-admin .hn-buy { min-height: 28px; padding: 3px 12px; font-size: 11.5px; border-radius: 6px; }
+
+  /* 公告、重要要求不强行黑白：品牌蓝醒目文字 + 暖橙标签 */
+  body.no-admin .ann-ticker .at-tag { background: #ea580c; color: #fff; }
+  body.no-admin .ann-ticker .at-body { color: #1d4ed8; font-weight: 600; }
+  body.no-admin .ann-ticker .at-more { color: #2563eb; font-weight: 600; }
+  body.no-admin #annList .ann { border-left: 3px solid #f97316; padding-left: 10px; }
+  body.no-admin #annList .ann-title { color: #1d4ed8; font-weight: 700; }
+  body.no-admin #annList .ann-body { color: #374151; }
+  body.no-admin #annList .ann-tag { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+}
