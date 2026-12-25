@@ -2424,3 +2424,135 @@ body:not(.no-admin) .shop-inf-tip { display: none !important; }
 @media (min-width: 641px) {
   body.no-admin .shop-inf-tip { display: none !important; }
 }
+
+/* ============================================================
+   R95：用户端手机黑白极简 UI + 顶部两行（跑马灯 + 公告轮播）
+   1) 底部 Tab / 我的页宫格 / 首页快捷入口全部黑白线性 SVG
+   2) 恢复滚动提示条（含「联系微信客服请到我的页」提醒）
+   3) 新增公告轮播条（后台设秒数，默认开启）
+   4) 首页手动提需求入口 + 我的页联系微信客服入口
+   仅 body.no-admin 且 ≤640px；管理端/PC 完全不动。
+   ============================================================ */
+@media (max-width: 640px) {
+  /* ---------- 1) 黑白线性图标全统一 ---------- */
+  body.no-admin .apptab-item { color: #6b7280; }
+  body.no-admin .apptab-item.active { color: #111827; font-weight: 600; }
+  body.no-admin .apptab-badge { background: #111827; }
+
+  body.no-admin .mine-grid button,
+  body.no-admin .home-quick button { color: #111827; }
+  body.no-admin .mine-grid .mg-ico {
+    width: 24px; height: 24px; border-radius: 0;
+    background: transparent; display: block;
+  }
+  body.no-admin .mine-grid .mg-ico::after { display: none; }
+  body.no-admin .mine-grid .mg-task::after,
+  body.no-admin .mine-grid .mg-coupon::after,
+  body.no-admin .mine-grid .mg-price::after,
+  body.no-admin .mine-grid .mg-invite::after,
+  body.no-admin .mine-grid .mg-msg::after,
+  body.no-admin .mine-grid .mg-chat::after,
+  body.no-admin .mine-grid .mg-ai::after,
+  body.no-admin .mine-grid .mg-more::after { display: none; }
+  body.no-admin .mine-grid button { min-height: 58px; gap: 5px; font-size: 11.5px; }
+  body.no-admin .home-quick .hq-ico {
+    width: 22px; height: 22px; display: block;
+  }
+  body.no-admin .home-quick .hq-ico::after { display: none; }
+  body.no-admin .home-quick button { min-height: 62px; }
+
+  /* ---------- 2) 顶部第一行：滚动提示条（黑白克制） ---------- */
+  body.no-admin .mq-wrap {
+    display: block !important;
+    margin: 0 -14px 6px;
+    background: #f8f9fa; border-bottom: 1px solid #e5e7eb;
+  }
+  body.no-admin .marquee {
+    height: 28px; line-height: 28px; padding: 0 14px;
+    background: transparent; border: 0; border-radius: 0;
+    color: #111827; font-size: 11px;
+  }
+  body.no-admin .marquee .mq-tag { display: none; }
+  body.no-admin .marquee .mq-item { color: #111827 !important; font-weight: 400 !important; }
+  body.no-admin .marquee .mq-dot { color: #9ca3af; margin: 0 8px; }
+
+  /* ---------- 3) 顶部第二行：公告轮播 ---------- */
+  body.no-admin #view-work > .ann-ticker {
+    display: flex; align-items: center; gap: 8px;
+    min-height: 34px; padding: 6px 10px; margin: 0 0 10px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 6px;
+    color: #111827;
+  }
+  body.no-admin .ann-ticker .at-tag {
+    flex: 0 0 auto; padding: 2px 6px; font-size: 10px; line-height: 1.4;
+    background: #111827; color: #fff; border-radius: 3px;
+  }
+  body.no-admin .ann-ticker .at-body {
+    flex: 1 1 auto; min-width: 0; font-size: 11.5px; line-height: 1.4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  body.no-admin .ann-ticker .at-count { flex: 0 0 auto; color: #9ca3af; font-size: 10px; }
+  body.no-admin .ann-ticker .at-more {
+    flex: 0 0 auto; border: 0; background: transparent;
+    color: #6b7280; font-size: 11px; padding: 2px 4px; cursor: pointer;
+  }
+  body.no-admin .ann-img { display: block; max-width: 100%; margin-top: 8px; border-radius: 6px; }
+
+  /* ---------- 4) 手动提需求 / 联系微信客服 入口条（黑白简约） ---------- */
+  body.no-admin .home-manual-entry,
+  body.no-admin .mine-service-entry {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 12px 14px; margin: 12px 0;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+    color: #111827; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.no-admin .home-manual-entry svg,
+  body.no-admin .mine-service-entry svg {
+    width: 22px; height: 22px; flex: 0 0 22px; color: #111827;
+  }
+  body.no-admin .home-manual-entry span,
+  body.no-admin .mine-service-entry span { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+  body.no-admin .home-manual-entry b,
+  body.no-admin .mine-service-entry b { font-size: 13px; font-weight: 600; }
+  body.no-admin .home-manual-entry small,
+  body.no-admin .mine-service-entry small { font-size: 11px; color: #6b7280; }
+  body.no-admin .home-manual-entry i,
+  body.no-admin .mine-service-entry i { font-style: normal; color: #9ca3af; font-size: 18px; }
+  body.no-admin #view-work.manual-mode > .home-manual-entry,
+  body.no-admin #view-work.recharge-mode > .home-manual-entry { display: none !important; }
+}
+
+/* ---------- R95 管理端：本地图片压缩上传组件 ---------- */
+.ops-img-picker { padding: 8px 10px; border: 1px dashed var(--line, #d8dee6); border-radius: 8px; background: #fafbfc; }
+.ops-img-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ops-pick-btn { position: relative; overflow: hidden; cursor: pointer; }
+.ops-pick-btn input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.ops-pick-hint { font-size: 12px; color: #6b7280; }
+.ops-pick-prev { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; flex-wrap: wrap; }
+.ops-pick-prev img { width: 92px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb; background: #fff; }
+.ops-pick-info { font-size: 12px; color: #6b7280; flex: 1 1 auto; }
+.ann-admin-img { display: block; max-width: 220px; max-height: 150px; object-fit: cover; border-radius: 6px; margin: 8px 0; border: 1px solid #e5e7eb; }
+
+/* ---------- R96 AI 创作界面分组与提示优化 ---------- */
+.ai-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.ai-head .ai-quota { margin-bottom: 0; }
+.ai-tip { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #f8f9fb; border: 1px solid #e5e7eb; font-size: 12px; line-height: 1.6; color: #4b5563; }
+.ai-tip b { color: #111827; }
+.ai-card { padding: 14px; margin-bottom: 12px; border: 1px solid var(--line, #e5e7eb); border-radius: 12px; background: #fff; }
+.ai-card-h { font-size: 13px; font-weight: 700; color: #111827; margin: -2px 0 12px; letter-spacing: .02em; }
+.ai-card .field:last-child { margin-bottom: 0; }
+.ai-card-action .actions { margin-bottom: 0; }
+.ai-examples { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.ai-ex { border: 1px solid #e5e7eb; background: #fff; color: #4b5563; border-radius: 999px; padding: 5px 10px; font-size: 11px; font-family: inherit; cursor: pointer; min-height: 30px; }
+.ai-ex:active { background: #f3f4f6; }
+
+/* 手机用户端：黑白极简，去掉彩色高亮 */
+@media (max-width: 640px) {
+  body.no-admin .ai-quota { background: #f3f4f6; color: #111827; border: 1px solid #e5e7eb; font-size: 11px; padding: 4px 10px; }
+  body.no-admin .ai-tabs { gap: 6px; margin-bottom: 10px; }
+  body.no-admin .ai-tab { border-radius: 8px; padding: 10px 8px; font-size: 13px; background: #fff; color: #6b7280; border-color: #e5e7eb; }
+  body.no-admin .ai-tab.active { background: #111827; color: #fff; border-color: #111827; font-weight: 600; }
+  body.no-admin .ai-chip { border-radius: 8px; min-height: 38px; padding: 7px 12px; font-size: 12px; color: #374151; border-color: #e5e7eb; }
+  body.no-admin .ai-chip.active { background: #111827; color: #fff; border-color: #111827; }
+}
