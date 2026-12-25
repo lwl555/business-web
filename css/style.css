@@ -2744,11 +2744,37 @@ body.no-admin .order-again { background: #ea580c; border-color: #ea580c; color: 
   box-shadow: 0 4px 14px rgba(29, 78, 216, .18);
 }
 body.page-entry, body.page-viewer {
-  background: radial-gradient(circle at 15% 0%, #e8f0ff 0%, #f5f8fc 45%, #f8fafc 100%);
+  background-color: #f5f9ff;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .12) 0%, rgba(255, 255, 255, .45) 55%, rgba(255, 255, 255, .78) 100%),
+    url('../img/login_welcome.jpg');
+  background-repeat: no-repeat;
+  background-position: center top;
+  background-size: cover;
+  background-attachment: fixed;
 }
 #homeBox, #loginBox.login-shell {
   border-radius: 18px;
-  box-shadow: 0 18px 48px rgba(15, 23, 42, .08);
+  background: rgba(255, 255, 255, .86);
+  border-color: rgba(219, 234, 254, .95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 20px 56px rgba(29, 78, 216, .13);
+}
+.entry-head h1 { font-size: 24px; letter-spacing: .4px; }
+.entry-head p { font-size: 13px; color: #64748b; }
+/* R100：登录页顶部欢迎插画带（取背景图下缘花束/礼盒，中央留白不压文字） */
+#loginBox .login-head {
+  margin: -36px -32px 22px !important;
+  padding: 26px 20px 18px;
+  border-radius: 17px 17px 0 0;
+  background-image:
+    linear-gradient(180deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .82)),
+    url('../img/login_welcome.jpg');
+  background-repeat: no-repeat;
+  background-position: center top, center bottom;
+  background-size: 100% 100%, 100% auto;
+  border-bottom: 1px solid rgba(219, 234, 254, .8);
 }
 .login-head { margin-bottom: 22px !important; }
 .login-head .logo-img { width: 62px; height: 62px; border-radius: 16px; margin: 0 auto 14px; }
@@ -2776,6 +2802,7 @@ body.no-admin .topbar .brandmark + .actions { margin-left: auto; }
 
 @media (max-width: 640px) {
   .login-head .logo-img { width: 56px; height: 56px; border-radius: 14px; }
+  #loginBox .login-head { margin: -26px -20px 18px !important; padding: 20px 16px 16px; }
   body.no-admin .topbar .logo { display: none !important; }
 }
 
