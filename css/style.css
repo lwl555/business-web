@@ -2989,3 +2989,69 @@ body:not(.no-admin) .home-brand-head { display: none !important; }
   body.no-admin #view-wallet .wallet-cards .w-lbl { font-size: 12.5px; }
   body.no-admin #view-wallet > .t-meta { margin: 8px 0 18px; }
 }
+
+/* ============================================================
+   R109：PC 宽屏用户端公告区优化（与手机端两行风格统一）
+   ============================================================ */
+.ann-ticker .at-more:empty,
+.ann-ticker .at-count:empty { display: none; }
+
+@media (min-width: 641px) {
+  body.no-admin #view-work > .ann-ticker {
+    display: flex; align-items: center; gap: 10px;
+    min-height: 42px; padding: 8px 14px; margin: 0 0 14px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+    box-shadow: var(--shadow); color: #111827;
+  }
+  body.no-admin #view-work > .ann-ticker .at-tag {
+    flex: 0 0 auto; padding: 3px 9px; font-size: 11.5px; line-height: 1.4; font-weight: 600;
+    background: #ea580c; color: #fff; border-radius: 6px;
+  }
+  body.no-admin #view-work > .ann-ticker .at-body {
+    flex: 1 1 auto; min-width: 0; font-size: 13.5px; line-height: 1.45;
+    font-weight: 600; color: #1d4ed8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  body.no-admin #view-work > .ann-ticker .at-count {
+    flex: 0 0 auto; font-size: 11.5px; color: #9ca3af;
+  }
+  body.no-admin #view-work > .ann-ticker .at-more {
+    flex: 0 0 auto; border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8;
+    font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 6px; cursor: pointer;
+  }
+  body.no-admin #view-work > .ann-ticker .at-more:hover { background: #dbeafe; }
+
+  body.no-admin #view-work > .ann-list {
+    display: flex; flex-direction: column; gap: 8px;
+    background: #fff; border: 1px solid #e5e7eb; border-radius: 10px;
+    padding: 14px 16px; margin: 0 0 14px; box-shadow: var(--shadow);
+  }
+  body.no-admin #annList .ann {
+    background: #fff; border: 0; border-left: 3px solid #f97316;
+    border-radius: 0; padding: 4px 0 4px 12px;
+  }
+  body.no-admin #annList .ann + .ann { border-top: 1px dashed #e5e7eb; padding-top: 12px; }
+  body.no-admin #annList .ann-title { font-size: 13.5px; font-weight: 700; color: #1d4ed8; }
+  body.no-admin #annList .ann-tag {
+    background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
+    font-size: 10.5px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+  }
+  body.no-admin #annList .ann-body { font-size: 12.5px; color: #374151; margin-top: 4px; line-height: 1.6; }
+  body.no-admin #annList .ann-img { max-height: 180px; object-fit: cover; }
+  body.no-admin #annList .ann-more {
+    margin: 6px 0 0; padding: 8px; border: 1px solid #e5e7eb; border-radius: 8px;
+    background: #f8fafc; color: #374151; font-size: 12.5px;
+  }
+
+  /* 问候横幅：PC 同步 R78 轻量化，不再以深蓝大块紧压公告 */
+  body.no-admin #view-work > .greet-banner {
+    background: #fff; border: 1px solid #e5e7eb; border-left: 3px solid var(--brand);
+    border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+    box-shadow: none; color: var(--text);
+  }
+  body.no-admin #view-work > .greet-banner .greet-hello { font-size: 16px; font-weight: 600; color: #111827; }
+  body.no-admin #view-work > .greet-banner .greet-sub { font-size: 12px; color: #6b7280; margin-top: 1px; }
+  body.no-admin #view-work > .greet-banner .greet-quote {
+    font-size: 12.5px; font-style: normal; color: #6b7280; max-width: 58%; text-align: right;
+  }
+}
