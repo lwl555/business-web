@@ -2338,3 +2338,89 @@ body.modal-open .apptab { transform: translateY(100%) !important; pointer-events
     color: var(--brand); font-weight: 600; text-decoration: underline; margin: 0 2px;
   }
 }
+
+/* ============================================================
+   R94：首页顶部层次 + 触底加载提示
+   1) 余额/积分/可提现组件回到顶部，做成有层次的卡片
+   2) 顶部补 4 格快捷入口，避免首屏单调
+   3) 商品触底自动加载给出明确状态提示 + 提前 900px 预加载
+   仅 body.no-admin 且 ≤640px；管理端/PC 不受影响。
+   ============================================================ */
+.home-quick, .shop-inf-tip { display: none; }
+
+@media (max-width: 640px) {
+  /* ---------- 1) 余额条提到顶部并加强层次 ---------- */
+  body.no-admin #view-work > .points-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; margin: 0 0 10px;
+    background: #fff; border: 1px solid var(--line);
+    border-left: 3px solid var(--brand); border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .04);
+  }
+  body.no-admin #view-work .points-bar .pb-left { min-width: 0; }
+  body.no-admin #view-work .points-bar .pb-num {
+    display: block; font-size: 22px; font-weight: 700; line-height: 1.2; color: var(--text);
+  }
+  body.no-admin #view-work .points-bar .pb-lbl {
+    display: block; font-size: 11px; color: var(--muted); margin-top: 3px; line-height: 1.4;
+  }
+  body.no-admin #view-work .points-bar .pb-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto;
+  }
+  body.no-admin #view-work .points-bar .pb-right .t-meta { font-size: 11px; }
+  body.no-admin #view-work .points-bar .pb-right #streakTip,
+  body.no-admin #view-work .points-bar .pb-right #rechargeBtn { display: none; }
+  body.no-admin #view-work .points-bar .pb-right #checkinBtn {
+    min-height: 28px; padding: 3px 10px; font-size: 11.5px; border-radius: 6px;
+    background: #eff6ff; border-color: #dbeafe; color: var(--brand);
+  }
+
+  /* ---------- 2) 首页顶部 4 格快捷入口 ---------- */
+  body.no-admin #view-work > .home-quick {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px; margin: 0 0 12px;
+  }
+  body.no-admin .home-quick button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    min-height: 68px; padding: 8px 4px;
+    border: 1px solid var(--line); border-radius: 8px; background: #fff;
+    font-size: 12px; color: var(--text); cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body.no-admin .home-quick .hq-ico {
+    width: 24px; height: 24px; display: block; position: relative;
+  }
+  body.no-admin .home-quick .hq-ico::after {
+    content: ''; position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px; height: 16px; background: var(--brand); opacity: .85;
+  }
+  /* 商务简约线性图标：不用 emoji */
+  body.no-admin .home-quick .hq-qr::after  { border-radius: 3px; box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--brand); }
+  body.no-admin .home-quick .hq-ord::after { border-radius: 3px; box-shadow: 0 -5px 0 -2px var(--brand), 0 5px 0 -2px var(--brand); }
+  body.no-admin .home-quick .hq-cp::after  { border-radius: 3px; clip-path: polygon(0 0,100% 0,100% 100%,50% 78%,0 100%); }
+  body.no-admin .home-quick .hq-ch::after  { border-radius: 7px 7px 7px 2px; }
+
+  /* 手动提交 / 充值模式下不显示快捷入口 */
+  body.no-admin #view-work.manual-mode > .home-quick,
+  body.no-admin #view-work.recharge-mode > .home-quick { display: none !important; }
+
+  /* ---------- 3) 触底自动加载状态提示 ---------- */
+  body.no-admin #view-shop .shop-inf-tip {
+    display: block; padding: 10px 0 16px;
+    font-size: 12px; color: var(--muted); text-align: center; line-height: 1.5;
+  }
+  body.no-admin #view-shop .shop-inf-tip::before {
+    content: ''; display: inline-block; width: 12px; height: 12px;
+    margin-right: 6px; vertical-align: -2px;
+    border: 2px solid #dbeafe; border-top-color: var(--brand);
+    border-radius: 50%; animation: shopInfSpin .7s linear infinite;
+  }
+  body.no-admin #view-shop .shop-inf-tip.done::before { display: none; }
+  @keyframes shopInfSpin { to { transform: rotate(360deg); } }
+}
+/* 管理端 / PC 端永不显示触底提示 */
+body:not(.no-admin) .shop-inf-tip { display: none !important; }
+@media (min-width: 641px) {
+  body.no-admin .shop-inf-tip { display: none !important; }
+}
