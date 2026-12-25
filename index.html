@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=83" />
+  <link rel="stylesheet" href="css/style.css?v=84" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -3711,13 +3711,14 @@
     function renderAnnTicker() {
       const box = $('annTicker'), body = $('annTickerBody');
       if (!box || !body) return;
-      if (!ANN_TICKER_ON || !ANN_LIST.length || ANN_EXPANDED) { box.style.display = 'none'; return; }
+      if (!ANN_LIST.length || ANN_EXPANDED) { box.style.display = 'none'; return; }
+      if (!ANN_TICKER_ON) ANN_TICKER_IDX = 0;
       const a = ANN_LIST[ANN_TICKER_IDX % ANN_LIST.length] || {};
       box.style.display = '';
       const txt = [a.title, a.content].filter(Boolean).join(' · ');
       body.textContent = txt || '平台公告';
       const cnt = $('annTickerCount');
-      if (cnt) cnt.textContent = ANN_LIST.length > 1 ? ((ANN_TICKER_IDX % ANN_LIST.length + 1) + '/' + ANN_LIST.length) : '';
+      if (cnt) cnt.textContent = (ANN_TICKER_ON && ANN_LIST.length > 1) ? ((ANN_TICKER_IDX % ANN_LIST.length + 1) + '/' + ANN_LIST.length) : '';
       const more = $('annTickerMore');
       if (more) more.textContent = ANN_LIST.length > 1 ? '全部' : '';
       startAnnTicker();
