@@ -2683,3 +2683,54 @@ body.no-admin .order-again { background: #ea580c; border-color: #ea580c; color: 
   body.no-admin #annList .ann-body { color: #374151; }
   body.no-admin #annList .ann-tag { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 }
+
+/* ============================================================
+   R98：QQ 邮箱自动通知 —— 管理员界面完善 + 用户端邮箱弹窗
+   管理员端：邮件配置卡片、用户表邮箱列与勾选群发
+   用户端：登录填写引导弹窗、我的页通知邮箱入口
+   ============================================================ */
+.mail-admin-card {
+  padding: 14px 16px; margin: 0 0 8px;
+  border: 1px solid #bfdbfe; border-left: 3px solid #2563eb;
+  border-radius: 10px; background: #f8fbff;
+}
+.mail-form-grid { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.mail-form-grid .inline-field { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.mail-form-grid .inline-field input[type=text],
+.mail-form-grid .inline-field input:not([type]) { width: 220px; }
+.mail-form-grid .inline-field input[type=password] { width: 220px; }
+.mail-nodes, .push-events { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.mail-batch-bar {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  padding: 10px 12px; margin: 0 0 10px;
+  background: #f8fbff; border: 1px solid #dbeafe; border-radius: 8px;
+}
+.mail-batch-bar .t-meta { flex: 1 1 220px; margin: 0; }
+.ut-head, .ut-row {
+  grid-template-columns: 38px 1.1fr 1.5fr 0.65fr 0.6fr 0.65fr 0.85fr 1.1fr 1.1fr 0.85fr 1.9fr;
+}
+.ut-mail { font-size: 12px; color: #1d4ed8; word-break: break-all; }
+.ut-mail-none { color: #9ca3af; }
+@media (max-width: 900px) {
+  .ut-head, .ut-row { min-width: 1280px; }
+}
+
+.qe-box { padding: 18px 20px 16px; position: relative; }
+.qe-x {
+  position: absolute; top: 8px; right: 10px;
+  border: 0; background: transparent; font-size: 20px; color: #9ca3af; cursor: pointer;
+}
+#qqEmailModal .modal-title { color: #111827; font-size: 16px; padding-right: 24px; }
+#qqEmailModal .actions { margin-top: 14px; }
+
+@media (max-width: 640px) {
+  body.no-admin #mineServiceEntry { margin: 12px 0 0; }
+  body.no-admin #mineEmailEntry { margin: 8px 0 14px; }
+  body.no-admin .qe-box {
+    width: 100%; max-width: 360px; margin: auto;
+    padding: 18px 16px 16px; border-radius: 18px;
+    box-shadow: 0 18px 50px rgba(15, 23, 42, .16);
+  }
+  body.no-admin .qe-box .btn-primary { background: #ea580c; border-color: #ea580c; }
+  body.no-admin .qe-box .btn { border-radius: 10px; }
+}

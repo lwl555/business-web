@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
   <title>业务网 · 统一工作台</title>
-  <link rel="stylesheet" href="css/style.css?v=85" />
+  <link rel="stylesheet" href="css/style.css?v=86" />
   <script src="config.js"></script>
 </head>
 <body class="page-entry">
@@ -419,15 +419,21 @@
     <div class="view" id="view-users" style="display:none">
       <div class="section-title">用户管理</div>
       <div class="rate-add">
-        <input id="userSearch" class="grow" placeholder="搜索手机号…" />
+        <input id="userSearch" class="grow" placeholder="搜索手机号 / QQ 邮箱…" />
         <button class="btn btn-primary btn-sm" id="userSearchBtn">搜索</button>
         <button class="btn btn-ghost btn-sm" id="userAllBtn">全部</button>
         <button class="btn btn-ghost btn-sm" id="broadcastBtn">群发消息</button>
         <span class="t-meta" id="userCount"></span>
       </div>
+      <div class="mail-batch-bar">
+        <span class="t-meta" id="mailSelInfo">勾选用户后可单发或群发邮件；未填邮箱的用户会自动跳过</span>
+        <button class="btn btn-ghost btn-sm" id="userMailSelBtn">📧 群发所选</button>
+        <button class="btn btn-primary btn-sm" id="userMailAllBtn">📧 全部群发</button>
+      </div>
       <div class="user-table">
         <div class="ut-head">
-          <span>手机号</span><span>积分</span><span>任务数</span><span>邀请数</span><span>到账充值</span><span>注册时间</span><span>最近登录</span><span>等级</span><span>操作</span>
+          <span><input type="checkbox" id="userMailAllCk" title="全选当前列表" /></span>
+          <span>手机号</span><span>QQ 邮箱</span><span>积分</span><span>任务数</span><span>邀请数</span><span>到账充值</span><span>注册时间</span><span>最近登录</span><span>等级</span><span>操作</span>
         </div>
         <div id="userList"><div class="loading">加载中…</div></div>
       </div>
@@ -898,6 +904,34 @@
         <b>怎么拿 Key：</b>① <b>企业微信</b>：群 → 右上角设置 → 群机器人 → 添加 → 复制 Webhook 地址（最省事，推荐）；② <b>钉钉</b>：群设置 → 智能群助手 → 添加机器人 → 自定义 → 复制 Webhook；③ <b>Server酱</b>：sct.ftqq.com 微信扫码登录 → 复制 SendKey（免费，消息进微信）；④ <b>PushPlus</b>：pushplus.plus 微信登录 → 一对一推送 token；⑤ <b>Bark</b>：App Store 装 Bark → 复制 key（iOS）。
       </div>
 
+      <div class="section-title" style="margin-top:24px">📧 QQ 邮箱自动通知（管理员 + 客户）</div>
+      <div class="mail-admin-card">
+        <div class="t-meta" style="margin:0 0 12px">
+          管理员不打开网站也能收到订单/充值/提现/售后邮件；用户订单通过一审、二审后，自动发邮件到用户填写的 QQ 邮箱。<b>授权码只存服务端，不会下发到用户端。</b>
+        </div>
+        <div class="mail-form-grid">
+          <label class="inline-field"><input type="checkbox" id="setMailOn" /> 启用管理员邮件通知</label>
+          <label class="inline-field"><input type="checkbox" id="setMailCustomerOn" /> 启用客户订单邮件通知</label>
+          <label class="inline-field">发件 QQ 邮箱<input id="setMailUser" placeholder="如 3342689223@qq.com" /></label>
+          <label class="inline-field">管理员收件邮箱<input id="setMailAdminTo" placeholder="接收平台事件提醒" /></label>
+          <label class="inline-field">SMTP 授权码<input id="setMailPass" type="password" placeholder="留空 = 保持已保存授权码" autocomplete="new-password" /></label>
+        </div>
+        <div class="t-meta" id="mailPassState" style="margin:2px 0 10px"></div>
+        <div class="mail-nodes" id="mailCustomerNodes">
+          <span class="t-meta">客户邮件在以下审核节点发送：</span>
+          <label class="chk"><input type="checkbox" data-mnode="review1_ok" checked /> 一审通过</label>
+          <label class="chk"><input type="checkbox" data-mnode="review1_reject" checked /> 一审拒绝</label>
+          <label class="chk"><input type="checkbox" data-mnode="review2_ok" checked /> 二审完成</label>
+          <label class="chk"><input type="checkbox" data-mnode="review2_reject" checked /> 二审拒绝</label>
+        </div>
+        <div class="t-meta" style="margin:6px 0 10px">管理员邮件的事件开关与上方「推送这些事件」共用；客户邮件节点可单独勾选。</div>
+        <div class="actions">
+          <button class="btn btn-primary btn-sm" id="mailSaveBtn">💾 保存邮件设置</button>
+          <button class="btn btn-ghost btn-sm" id="mailTestBtn">📤 测试发信到管理员邮箱</button>
+          <span class="msg" id="mailMsg"></span>
+        </div>
+      </div>
+
       <div class="section-title" style="margin-top:22px">积分设置</div>
       <div class="rate-add">
         <label class="inline-field">每天签到得
@@ -1072,6 +1106,11 @@
       <button type="button" class="mine-service-entry" id="mineServiceEntry">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM19 14h2M14 19h2M19 19h2"/></svg>
         <span><b>联系微信客服</b><small>扫码加微信，人工处理不敷衍</small></span>
+        <i>›</i>
+      </button>
+      <button type="button" class="mine-service-entry mine-email-entry" id="mineEmailEntry">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+        <span><b>通知邮箱</b><small id="mineEmailText">未填写 · 点击填写 QQ 邮箱</small></span>
         <i>›</i>
       </button>
       <div class="section-title">我的钱包</div>
@@ -1721,6 +1760,46 @@
       <div class="actions">
         <button class="btn btn-primary btn-sm" id="umSubmit">确定</button>
         <button class="btn btn-ghost btn-sm" id="umClose">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 管理员：邮件单发 / 群发 -->
+  <div class="modal" id="mailSendModal" style="display:none">
+    <div class="modal-box">
+      <div class="modal-title">📧 发送邮件</div>
+      <div class="t-meta" id="msTargetInfo"></div>
+      <div class="field">
+        <label>邮件主题</label>
+        <input id="msSubject" placeholder="如：活动通知 / 订单提醒" />
+      </div>
+      <div class="field">
+        <label>邮件正文</label>
+        <textarea id="msContent" rows="7" placeholder="填写要发送给用户的内容…"></textarea>
+      </div>
+      <div class="msg" id="msMsg"></div>
+      <div class="actions">
+        <button class="btn btn-primary btn-sm" id="msSend">立即发送</button>
+        <button class="btn btn-ghost btn-sm" id="msClose">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 用户：QQ 邮箱填写 / 修改 / 登录引导 -->
+  <div class="modal" id="qqEmailModal" style="display:none">
+    <div class="modal-box qe-box">
+      <button type="button" class="modal-x qe-x" id="qeClose" aria-label="关闭">×</button>
+      <div class="modal-title" id="qeTitle">填写 QQ 邮箱</div>
+      <div class="t-meta" id="qeDesc">订单审核通过后，系统会自动把结果发到这个邮箱，不用一直守在平台里。</div>
+      <div class="field">
+        <label>QQ 邮箱</label>
+        <input id="qeEmail" type="email" placeholder="例如：3342689223@qq.com" />
+      </div>
+      <label class="chk" id="qeDismissRow"><input type="checkbox" id="qeDismiss" /> 不再显示此提醒</label>
+      <div class="msg" id="qeMsg"></div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="qeSaveBtn">保存邮箱</button>
+        <button type="button" class="btn btn-ghost" id="qeSkipBtn">跳过</button>
       </div>
     </div>
   </div>
@@ -2436,7 +2515,9 @@
       localStorage.removeItem('biz_admin_token');
       $('loginPwd').value = ''; $('loginPwd2').value = '';
       if (res.inviteMsg) setTimeout(() => alert(res.inviteMsg), 100);
+      if (res.emailPromptNeeded) EMAIL_PROMPT_SHOWN_THIS_SESSION = true;
       showApp();
+      if (res.emailPromptNeeded) setTimeout(() => openQqEmailModal('login', res.qqEmail || ''), 350);
     });
     $('loginPhone').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginUserBtn').click(); });
     $('loginPwd').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginUserBtn').click(); });
@@ -3026,7 +3107,16 @@
       renderMarquee(); // 管理员/用户切换后重新判断是否显示
       const _ob = $('topOrdersBtn'); if (_ob) _ob.style.display = isAdmin ? 'none' : '';
       syncSoundBtn();
-      if (!isAdmin) { loadUnread(); loadChatUnread(); loadMyOrdersBadge(); }
+      if (!isAdmin) {
+        loadUnread(); loadChatUnread(); loadMyOrdersBadge();
+        if (!EMAIL_PROMPT_SHOWN_THIS_SESSION) {
+          api('my/points', { phone: PHONE }).then(r => {
+            if (r && r.ok && r.emailPromptNeeded && !EMAIL_PROMPT_SHOWN_THIS_SESSION) {
+              openQqEmailModal('login', r.qqEmail || '');
+            }
+          });
+        }
+      }
       else { loadConversations(); loadPresets(); loadAdmMsgUnread(); loadAdminBadges(); }
     }
 
@@ -3767,36 +3857,100 @@
 
     // ==================== 用户管理（管理员） ====================
     let userKeyword = '';
+    const MAIL_SELECTED = new Set();
+    function updateMailSelInfo() {
+      const el = $('mailSelInfo');
+      if (el) el.textContent = MAIL_SELECTED.size
+        ? ('已勾选 ' + MAIL_SELECTED.size + ' 位用户（未填邮箱的会自动跳过）')
+        : '勾选用户后可单发或群发邮件；未填邮箱的用户会自动跳过';
+    }
     async function loadUsers() {
       const res = await api('admin/users', {}, true);
       const box = $('userList');
       if (!res.ok) { box.innerHTML = '<div class="empty">加载失败，请重新登录</div>'; return; }
       let list = res.users || [];
-      if (userKeyword) list = list.filter(u => String(u.phone).indexOf(userKeyword) !== -1);
+      if (userKeyword) {
+        const kw = userKeyword.toLowerCase();
+        list = list.filter(u => String(u.phone).indexOf(kw) !== -1 || String(u.qq_email || '').toLowerCase().indexOf(kw) !== -1);
+      }
       const tiers = res.tiers || [];
       $('userCount').textContent = '共 ' + list.length + ' 人';
       if (!list.length) { box.innerHTML = '<div class="empty">没有用户</div>'; return; }
-      box.innerHTML = list.map(u =>
-        '<div class="ut-row">' +
-          '<span>' + escapeHtml(u.phone) + '</span>' +
+      box.innerHTML = list.map(u => {
+        const ph = escapeHtml(u.phone);
+        const mail = String(u.qq_email || '').trim();
+        return '<div class="ut-row">' +
+          '<span><input type="checkbox" class="u-mail-ck" value="' + ph + '"' + (MAIL_SELECTED.has(u.phone) ? ' checked' : '') + ' /></span>' +
+          '<span>' + ph + '</span>' +
+          '<span class="ut-mail' + (mail ? '' : ' ut-mail-none') + '">' + (mail ? escapeHtml(mail) : '未填写') + '</span>' +
           '<span>' + intFmt(u.points) + '</span>' +
           '<span>' + (u.task_count || 0) + '</span>' +
           '<span>' + (u.invite_count || 0) + '</span>' +
           '<span>¥' + Number(u.recharge_total || 0) + '</span>' +
           '<span class="ut-time">' + (u.registered_at ? fmtTime(u.registered_at).slice(0, 10) : '—') + '</span>' +
           '<span class="ut-time">' + (u.last_login ? fmtTime(u.last_login).slice(0, 10) : '—') + '</span>' +
-          (function () { var tl = tiers.slice(); var ut = u.tier || MY_TIER; if (tl.indexOf(ut) === -1) tl.push(ut); return '<span class="ut-tier"><select onchange="changeTier(\'' + escapeHtml(u.phone) + '\', this.value)">' + tl.map(function (t) { return '<option value="' + escapeHtml(t) + '"' + (ut === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'; }).join('') + '</select></span>'; })() +
+          (function () { var tl = tiers.slice(); var ut = u.tier || MY_TIER; if (tl.indexOf(ut) === -1) tl.push(ut); return '<span class="ut-tier"><select onchange="changeTier(\'' + ph + '\', this.value)">' + tl.map(function (t) { return '<option value="' + escapeHtml(t) + '"' + (ut === t ? ' selected' : '') + '>' + escapeHtml(t) + '</option>'; }).join('') + '</select></span>'; })() +
           '<span class="ut-ops">' +
-            '<button class="btn btn-ghost btn-sm" onclick="openUserModal(\'' + escapeHtml(u.phone) + '\')">加积分</button>' +
-            '<button class="btn btn-ghost btn-sm" onclick="openLog(\'' + escapeHtml(u.phone) + '\')">流水</button>' +
-            '<button class="btn btn-ghost btn-sm" onclick="openMsg(\'' + escapeHtml(u.phone) + '\')">发消息</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="openUserModal(\'' + ph + '\')">加积分</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="openLog(\'' + ph + '\')">流水</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="openMsg(\'' + ph + '\')">发消息</button>' +
+            '<button class="btn btn-ghost btn-sm" onclick="openMailSend(\'single\', [\'' + ph + '\'])">发邮件</button>' +
           '</span>' +
-        '</div>'
-      ).join('');
+        '</div>';
+      }).join('');
+      const headCk = $('userMailAllCk');
+      if (headCk) headCk.checked = list.length > 0 && list.every(u => MAIL_SELECTED.has(u.phone));
+      updateMailSelInfo();
     }
     $('userSearchBtn').addEventListener('click', () => { userKeyword = $('userSearch').value.trim(); loadUsers(); });
     $('userAllBtn').addEventListener('click', () => { userKeyword = ''; $('userSearch').value = ''; loadUsers(); });
     $('userSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { userKeyword = $('userSearch').value.trim(); loadUsers(); } });
+    document.addEventListener('change', function (e) {
+      const ck = e.target.closest('.u-mail-ck');
+      if (ck) { if (ck.checked) MAIL_SELECTED.add(ck.value); else MAIL_SELECTED.delete(ck.value); updateMailSelInfo(); return; }
+      if (e.target.id === 'userMailAllCk') {
+        document.querySelectorAll('.u-mail-ck').forEach(x => { x.checked = e.target.checked; if (e.target.checked) MAIL_SELECTED.add(x.value); else MAIL_SELECTED.delete(x.value); });
+        updateMailSelInfo();
+      }
+    });
+
+    // 管理员：邮件单发 / 勾选群发 / 全部群发
+    let MAIL_SEND_MODE = 'single', MAIL_SEND_PHONES = [];
+    function openMailSend(mode, phones) {
+      MAIL_SEND_MODE = mode;
+      MAIL_SEND_PHONES = phones || [];
+      $('msSubject').value = ''; $('msContent').value = '';
+      $('msMsg').className = 'msg'; $('msMsg').textContent = '';
+      $('msTargetInfo').textContent = mode === 'all'
+        ? '收件人：全部已填写 QQ 邮箱的用户（未填邮箱自动跳过）'
+        : (mode === 'selected'
+          ? ('收件人：已勾选的 ' + MAIL_SEND_PHONES.length + ' 位用户（未填邮箱自动跳过）')
+          : ('收件人：用户 ' + (MAIL_SEND_PHONES[0] || '')));
+      $('mailSendModal').style.display = 'flex';
+    }
+    function closeMailSend() { $('mailSendModal').style.display = 'none'; }
+    $('msClose').addEventListener('click', closeMailSend);
+    $('mailSendModal').addEventListener('click', e => { if (e.target === $('mailSendModal')) closeMailSend(); });
+    $('userMailSelBtn').addEventListener('click', () => {
+      if (!MAIL_SELECTED.size) { alert('请先在列表中勾选要发送的用户'); return; }
+      openMailSend('selected', Array.from(MAIL_SELECTED));
+    });
+    $('userMailAllBtn').addEventListener('click', () => openMailSend('all', []));
+    $('msSend').addEventListener('click', async () => {
+      const subject = $('msSubject').value.trim();
+      const content = $('msContent').value.trim();
+      const msg = $('msMsg'); msg.className = 'msg'; msg.textContent = '';
+      if (!subject || !content) { msg.className = 'msg err'; msg.textContent = '请填写邮件主题与正文'; return; }
+      const btn = $('msSend'); btn.disabled = true; msg.textContent = '正在发送…';
+      const body = { subject, content, all: MAIL_SEND_MODE === 'all', phones: MAIL_SEND_PHONES };
+      const res = await api('admin/mail/send', body, true);
+      btn.disabled = false;
+      if (res.ok || res.sent > 0) {
+        msg.className = 'msg ok';
+        msg.textContent = '已发送 ' + res.sent + '/' + res.total + ' 封' + (res.failed ? ('，失败 ' + res.failed + ' 封：' + (res.errors || []).join('；')) : ' ✓');
+        if (res.sent === res.total) setTimeout(closeMailSend, 1400);
+      } else { msg.className = 'msg err'; msg.textContent = res.msg || '发送失败'; }
+    });
 
     async function changeTier(phone, tier) {
       const res = await api('admin/user/tier', { phone, tier }, true);
@@ -4158,9 +4312,66 @@
         $('wRate').textContent = W_RATE;
         $('wCash2').textContent = bal.toFixed(2);
         $('wFeePct').textContent = W_FEE;
+        updateMineEmailDisplay(res.qqEmail || '');
       }
       renderCvTip(); renderWdTip(); loadWdList(); loadWalletLogs();
     }
+
+    // ==================== QQ 邮箱：登录引导 / 我的页查看修改 ====================
+    let EMAIL_PROMPT_SHOWN_THIS_SESSION = false;
+    let QQ_EMAIL_MODE = 'login';
+    function updateMineEmailDisplay(mail) {
+      const el = $('mineEmailText');
+      if (!el) return;
+      el.textContent = mail ? (mail + ' · 点击修改') : '未填写 · 点击填写 QQ 邮箱（接收订单通知）';
+    }
+    function openQqEmailModal(mode, current) {
+      QQ_EMAIL_MODE = mode || 'login';
+      if (QQ_EMAIL_MODE === 'login') EMAIL_PROMPT_SHOWN_THIS_SESSION = true;
+      const isLogin = QQ_EMAIL_MODE === 'login';
+      $('qeTitle').textContent = isLogin ? '填写 QQ 邮箱接收订单通知' : '修改通知邮箱';
+      $('qeDesc').textContent = isLogin
+        ? '订单审核通过后，系统会自动把结果发到这个邮箱，不用一直守在平台里。也可以跳过，或勾选「不再显示」。'
+        : '订单审核结果将发送到此邮箱；修改后后台数据同步更新。';
+      $('qeEmail').value = String(current || '').trim();
+      $('qeDismissRow').style.display = isLogin ? '' : 'none';
+      $('qeDismiss').checked = false;
+      $('qeSkipBtn').style.display = isLogin ? '' : 'none';
+      $('qeClose').style.display = isLogin ? 'none' : '';
+      $('qeMsg').className = 'msg'; $('qeMsg').textContent = '';
+      $('qqEmailModal').style.display = 'flex';
+      setTimeout(() => { try { $('qeEmail').focus(); } catch (e) {} }, 80);
+    }
+    function closeQqEmailModal() { $('qqEmailModal').style.display = 'none'; }
+    $('qeClose').addEventListener('click', closeQqEmailModal);
+    $('qqEmailModal').addEventListener('click', e => { if (e.target === $('qqEmailModal') && QQ_EMAIL_MODE !== 'login') closeQqEmailModal(); });
+    $('qeSaveBtn').addEventListener('click', async () => {
+      const mail = $('qeEmail').value.trim();
+      const msg = $('qeMsg'); msg.className = 'msg'; msg.textContent = '';
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) { msg.className = 'msg err'; msg.textContent = '请输入正确的 QQ 邮箱地址'; return; }
+      const dismissed = QQ_EMAIL_MODE === 'login' && $('qeDismiss').checked;
+      const btn = $('qeSaveBtn'); btn.disabled = true; msg.textContent = '保存中…';
+      const res = await api('user/email/save', { phone: PHONE, qqEmail: mail, dismissed });
+      btn.disabled = false;
+      if (res.ok) {
+        updateMineEmailDisplay(res.qqEmail || mail);
+        msg.className = 'msg ok'; msg.textContent = '邮箱已保存 ✓ 后续订单审核结果会发到这里';
+        setTimeout(closeQqEmailModal, 1100);
+      } else { msg.className = 'msg err'; msg.textContent = res.msg || '保存失败'; }
+    });
+    $('qeSkipBtn').addEventListener('click', async () => {
+      const dismissed = $('qeDismiss').checked;
+      if (dismissed) {
+        await api('user/email/save', { phone: PHONE, dismissed: true });
+      }
+      closeQqEmailModal();
+    });
+    if ($('mineEmailEntry')) $('mineEmailEntry').addEventListener('click', async () => {
+      let cur = '';
+      const r = await api('my/points', { phone: PHONE });
+      if (r && r.ok) { cur = r.qqEmail || ''; updateMineEmailDisplay(cur); }
+      openQqEmailModal('edit', cur);
+    });
 
     // 余额明细（充值 / 提现 / 订单扣款 / 售后退款 / 积分兑换 / 人工调整）
     async function loadWalletLogs() {
@@ -7390,7 +7601,50 @@
         $('setPushKey').value = (s.push_key || '');
         document.querySelectorAll('#pushEvents [data-pev]').forEach(c => { c.checked = String(s['push_ev_' + c.dataset.pev]) !== '0'; });
       }
+      if ($('setMailOn')) {
+        $('setMailOn').checked = s.mailEnabled !== false;
+        $('setMailCustomerOn').checked = s.mailCustomerEnabled !== false;
+        $('setMailUser').value = (s.mailUser || '');
+        $('setMailAdminTo').value = (s.mailAdminTo || '');
+        $('setMailPass').value = '';
+        const nodes = Array.isArray(s.mail_customer_nodes) ? s.mail_customer_nodes : (s.mailCustomerNodes || []);
+        document.querySelectorAll('#mailCustomerNodes [data-mnode]').forEach(c => {
+          c.checked = nodes.length === 0 || nodes.some(n => c.dataset.mnode === n || c.dataset.mnode.indexOf(n + '_') === 0);
+        });
+        $('mailPassState').textContent = s.hasMailPass
+          ? '已保存 SMTP 授权码；如需更换，填入新授权码即可，留空代表不改动。'
+          : '尚未保存 SMTP 授权码，请填写 QQ 邮箱 SMTP 授权码。';
+      }
     }
+    async function saveMailSettings() {
+      const msg = $('mailMsg'); msg.className = 'msg'; msg.textContent = '保存中…';
+      const nodes = [];
+      document.querySelectorAll('#mailCustomerNodes [data-mnode]').forEach(c => { if (c.checked) nodes.push(c.dataset.mnode); });
+      const body = {
+        mailEnabled: $('setMailOn').checked ? '1' : '0',
+        mailCustomerEnabled: $('setMailCustomerOn').checked ? '1' : '0',
+        mailUser: $('setMailUser').value.trim(),
+        mailAdminTo: $('setMailAdminTo').value.trim(),
+        mailPass: $('setMailPass').value.trim(),
+        mailCustomerNodes: nodes,
+        events: (function () { const o = {}; document.querySelectorAll('#pushEvents [data-pev]').forEach(c => { o[c.dataset.pev] = c.checked; }); return o; })(),
+      };
+      const res = await api('admin/mail/save', body, true);
+      if (res.ok) {
+        msg.className = 'msg ok'; msg.textContent = '邮件设置已保存 ✓';
+        $('setMailPass').value = '';
+        loadSettings();
+      } else { msg.className = 'msg err'; msg.textContent = res.msg || '保存失败'; }
+    }
+    if ($('mailSaveBtn')) $('mailSaveBtn').addEventListener('click', saveMailSettings);
+    if ($('mailTestBtn')) $('mailTestBtn').addEventListener('click', async () => {
+      const msg = $('mailMsg'); msg.className = 'msg'; msg.textContent = '正在发送测试邮件…';
+      const btn = $('mailTestBtn'); btn.disabled = true;
+      const res = await api('admin/mail/test', { to: $('setMailAdminTo').value.trim() }, true);
+      btn.disabled = false;
+      msg.className = res.ok ? 'msg ok' : 'msg err';
+      msg.textContent = res.ok ? ('测试邮件已发送 ✓ ' + (res.msg || '')) : (res.msg || '发送失败');
+    });
     async function saveSettings() {
       const msg = $('setMsg'); msg.className = 'msg ok'; msg.textContent = '';
       const res = await api('admin/settings/save', {
